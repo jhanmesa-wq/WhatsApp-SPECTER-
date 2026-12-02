@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SPECTER · Vincular WhatsApp</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #075e54 0%, #128c7e 50%, #25d366 100%);
+      color: #fff;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+    h1 { font-size: 26px; letter-spacing: 3px; margin-bottom: 4px; }
+    .sub { font-size: 14px; opacity: 0.85; margin-bottom: 20px; }
+    .status {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .status.connected { background: #25d366; color: #05381f; }
+    .status.waiting_pairing { background: #ffd54f; color: #4a3b00; }
+    .status.disconnected, .status.connecting { background: #ef5350; color: #fff; }
+    label { display: block; text-align: left; font-size: 13px; margin: 12px 0 6px; opacity: 0.9; }
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.95);
+      color: #111;
+    }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #25d366;
+      color: #05381f;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      font-size: 13px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .code-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #075e54;
+      display: none;
+    }
+    .code {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      font-family: "Courier New", monospace;
+      cursor: pointer;
+    }
+    .hint { font-size: 12px; color: #444; margin-top: 8px; }
+    .msg { margin-top: 14px; font-size: 14px; min-height: 18px; }
+    .msg.error { color: #ffcdd2; font-weight: 600; }
+    .steps {
+      text-align: left;
+      font-size: 13px;
+      margin-top: 22px;
+      opacity: 0.9;
+      line-height: 1.7;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+    .qr-box { display: none; margin-top: 16px; }
+    .qr-box img { background: #fff; padding: 8px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>SPECTER</h1>
+    <p class="sub">Vincula tu WhatsApp con un código</p>
+    <div id="status" class="status">Cargando...</div>
+
+    <div id="formBox">
+      <label for="number">Tu número con código de país (sin +)</label>
+      <input id="number" type="tel" inputmode="numeric" placeholder="5210000000000" autocomplete="off" />
+
+      <label for="key" id="keyLabel" style="display:none;">Clave del panel</label>
+      <input id="key" type="password" placeholder="Clave del panel (si configuraste una)" style="display:none;" />
+
+      <button id="btnPair">Obtener código</button>
+      <button id="btnQR" class="secondary">Prefiero escanear QR</button>
+      <button id="btnReset" class="secondary">Reiniciar sesión</button>
+    </div>
+
+    <div id="codeBox" class="code-box">
+      <div class="code" id="code" title="Toca para copiar">----</div>
+      <div class="hint">Toca el código para copiarlo</div>
+    </div>
+
+    <div id="qrBox" class="qr-box"><img id="qrImg" alt="QR" /></div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="steps">
+      <b>Cómo vincular:</b><br />
+      1. Escribe tu número y pulsa <b>Obtener código</b>.<br />
+      2. En WhatsApp ve a <b>Dispositivos vinculados</b>.<br />
+      3. Pulsa <b>Vincular un dispositivo</b>.<br />
+      4. Elige <b>Vincular con el número de teléfono</b>.<br />
+      5. Escribe el código que aparece aquí.
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $('status');
+    const msgEl = $('msg');
+
+    const statusText = {
+      connected: '✅ Bot conectado',
+      waiting_pairing: '🟡 Listo para vincular',
+      connecting: '🔄 Conectando...',
+      disconnected: '🔴 Desconectado',
+    };
+
+    function setMsg(text, isError = false) {
+      msgEl.textContent = text;
+      msgEl.className = 'msg' + (isError ? ' error' : '');
+    }
+
+    function headers() {
+      const h = { 'Content-Type': 'application/json' };
+      const k = $('key').value.trim();
+      if (k) h['x-panel-key'] = k;
+      return h;
+    }
+
+    async function refreshStatus() {
+      try {
+        const r = await fetch('/api/status');
+        const d = await r.json();
+        statusEl.textContent = statusText[d.status] || d.status;
+        statusEl.className = 'status ' + d.status;
+        if (d.status === 'connected') {
+          $('codeBox').style.display = 'none';
+          $('qrBox').style.display = 'none';
+        }
+      } catch {
+        statusEl.textContent = '⚠️ Sin conexión con el servidor';
+        statusEl.className = 'status disconnected';
+      }
+    }
+
+    $('btnPair').addEventListener('click', async () => {
+      const number = $('number').value.replace(/\D/g, '');
+      if (number.length < 8) return setMsg('Escribe un número válido con código de país.', true);
+      $('btnPair').disabled = true;
+      setMsg('Generando código...');
+      try {
+        const r = await fetch('/api/pair', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ number, key: $('key').value.trim() }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          if (r.status === 401) {
+            $('keyLabel').style.display = 'block';
+            $('key').style.display = 'block';
+          }
+          throw new Error(d.error);
+        }
+        $('code').textContent = d.code;
+        $('codeBox').style.display = 'block';
+        $('qrBox').style.display = 'none';
+        setMsg('Escribe este código en WhatsApp antes de que expire.');
+      } catch (e) {
+        setMsg(e.message, true);
+      } finally {
+        $('btnPair').disabled = false;
+      }
+    });
+
+    $('code').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('code').textContent.replace(/-/g, ''));
+        setMsg('Código copiado ✅');
+      } catch {
+        setMsg('No se pudo copiar, cópialo a mano.', true);
+      }
+    });
+
+    $('btnQR').addEventListener('click', async () => {
+      setMsg('Buscando QR...');
+      try {
+        const k = $('key').value.trim();
+        const r = await fetch('/api/qr' + (k ? '?key=' + encodeURIComponent(k) : ''));
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error);
+        $('qrImg').src = d.qr;
+        $('qrBox').style.display = 'block';
+        $('codeBox').style.display = 'none';
+        setMsg('Escanea el QR desde Dispositivos vinculados.');
+      } catch (e) {
+        setMsg(e.message, true);
+      }
+    });
+
+    $('btnReset').addEventListener('click', async () => {
+      if (!confirm('Esto borra la sesión actual y desvincula el bot. ¿Continuar?')) return;
+      try {
+        const r = await fetch('/api/reset', { method: 'POST', headers: headers(), body: JSON.stringify({ key: $('key').value.trim() }) });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error);
+        $('codeBox').style.display = 'none';
+        $('qrBox').style.display = 'none';
+        setMsg('Sesión reiniciada. Ya puedes pedir un código nuevo.');
+      } catch (e) {
+        setMsg(e.message, true);
+      }
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 3000);
+  </script>
+</body>
+  </html>
