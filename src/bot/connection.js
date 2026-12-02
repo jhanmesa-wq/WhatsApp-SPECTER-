@@ -11,6 +11,7 @@ const path = require('path');
 const fs = require('fs');
 const config = require('../config');
 const { handleMessage } = require('./handlers');
+const { cacheViewOnce } = require('../utils/viewonce');
 
 const logger = pino({ level: 'silent' });
 const SESSION_PATH = path.join(process.cwd(), config.sessionDir);
@@ -69,7 +70,7 @@ async function startBot() {
     });
 
     sock.ev.on('creds.update', saveCreds);
-
+    
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
 
@@ -115,6 +116,9 @@ async function startBot() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const msg of messages) {
+        // Guarda los mensajes de "ver una vez" apenas llegan (para el comando .ver)
+        cacheViewOnce(sock, msg).catch(() => {});
+
         try {
           await handleMessage(sock, msg);
         } catch (err) {
