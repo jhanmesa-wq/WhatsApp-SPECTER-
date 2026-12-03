@@ -91,14 +91,58 @@ const defaultStickers = [
   },
 ];
 
-function loadStickers() {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
+
+// ---------- Base de datos (data/reactstc.json) ----------
+function loadDB() {
   try {
     if (fs.existsSync(DB_PATH)) {
       const data = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-      if (Array.isArray(data.stickers) && data.stickers.length) return data.stickers;
+      return {
+        autoChats: Array.isArray(data.autoChats) ? data.autoChats : [],
+        stickers: Array.isArray(data.stickers) && data.stickers.length ? data.stickers : null,
+      };
     }
   } catch {}
-  return defaultStickers;
+  return { autoChats: [], stickers: null };
+}
+
+function saveDB(db) {
+  try {
+    const dir = path.dirname(DB_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  } catch (err) {
+    console.error('Error guardando reactstc.json:', err.message);
+  }
+}
+
+function loadStickers() {
+  return loadDB().stickers || defaultStickers;
+}
+
+function saveStickers(stickers) {
+  const db = loadDB();
+  db.stickers = stickers;
+  saveDB(db);
+}
+
+function resetStickers() {
+  const db = loadDB();
+  db.stickers = null;
+  saveDB(db);
+}
+
+function isAutoChat(chat) {
+  return loadDB().autoChats.includes(chat);
+}
+
+function setAutoChat(chat, on) {
+  const db = loadDB();
+  db.autoChats = db.autoChats.filter((c) => c !== chat);
+  if (on) db.autoChats.push(chat);
+  saveDB(db);
 }
 
 // ¿Esta versión de Baileys entiende las reacciones con sticker?
@@ -110,7 +154,8 @@ function isSupported() {
   }
 }
 
-async function sendStickerReact(sock, chatJid, targetKey, stickers, count) {
+// delayRange: pausa aleatoria [min, max] en ms entre reacciones
+async function sendStickerReact(sock, chatJid, targetKey, stickers, count, delayRange = [350, 900]) {
   const total = Math.min(Math.max(1, count), 100);
   for (let i = 0; i < total; i++) {
     const sticker = stickers[i % stickers.length];
@@ -127,7 +172,7 @@ async function sendStickerReact(sock, chatJid, targetKey, stickers, count) {
       },
       {}
     );
-    if (total > 1) await new Promise((r) => setTimeout(r, 100));
+    if (i < total - 1) await sleep(rand(delayRange[0], delayRange[1]));
   }
 }
 
@@ -157,10 +202,36 @@ async function reactWithSticker(sock, msg, count = 1) {
   return true;
 }
 
+// Auto reacción: reacciona a los mensajes entrantes de los chats con "rstc auto on"
+async function autoReact(sock, msg) {
+  try {
+    if (!msg || !msg.key || !msg.message || msg.key.fromMe) return;
+    const from = msg.key.remoteJid;
+    if (!from || from === 'status@broadcast') return;
+    if (!isAutoChat(from)) return;
+    if (!isSupported()) return;
+
+    // Ignora mensajes viejos (historial al reconectar)
+    const ts = Number(msg.messageTimestamp) || 0;
+    if (ts && Math.floor(Date.now() / 1000) - ts > 30) return;
+
+    // Pausa aleatoria: nadie reacciona al instante exacto
+    await sleep(rand(1500, 4000));
+    await reactWithSticker(sock, msg, 1);
+  } catch (err) {
+    console.error('[AUTOREACT]', err.message);
+  }
+}
+
 module.exports = {
   defaultStickers,
   loadStickers,
+  saveStickers,
+  resetStickers,
+  isAutoChat,
+  setAutoChat,
   isSupported,
   sendStickerReact,
   reactWithSticker,
+  autoReact,
 };
