@@ -26,7 +26,7 @@ module.exports = {
   // MongoDB
   mongo: {
     uri: process.env.MONGO_URI || '',
-    dbName: process.env.MONGO_DB || 'specter',
+    dbName: process.env.MONGO_DB || '',
   },
 
   // Links del menú
@@ -77,7 +77,16 @@ module.exports = {
     typingMax: 4000,
     queueGap: [900, 2200],
   },
-
+    // Sub-bots (.code)
+  subbots: {
+    enabled: process.env.SUBBOTS !== 'false',
+    max: Number(process.env.SUBBOTS_MAX) || 3,   // máximo de sub-bots a la vez
+    cooldownMs: 60 * 1000,                       // 1 código por minuto por número
+    maxPerHour: 3,                               // máximo de códigos por hora por número
+    linkTimeoutMs: 3 * 60 * 1000,                // si no se vincula en 3 min, se limpia
+    // true = si piden el código en un grupo, se manda por privado
+    codeInPrivateWhenGroup: process.env.CODE_PRIVATE === 'true',
+  },
   // Límites para pedir códigos de vinculación
   pairing: {
     cooldownMs: 60 * 1000,
