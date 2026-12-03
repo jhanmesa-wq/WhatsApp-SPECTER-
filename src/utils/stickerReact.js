@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const store = require('../database/db');
 const { proto } = require('@whiskeysockets/baileys');
 
 const DB_PATH = path.join(process.cwd(), 'data', 'reactstc.json');
@@ -96,19 +97,14 @@ const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
 
 // ---------- Base de datos (data/reactstc.json) ----------
 function loadDB() {
-  try {
-    if (fs.existsSync(DB_PATH)) {
-      const data = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-      return {
-        autoChats: Array.isArray(data.autoChats) ? data.autoChats : [],
-        stickers: Array.isArray(data.stickers) && data.stickers.length ? data.stickers : null,
-      };
-    }
-  } catch {}
-  return { autoChats: [], stickers: null };
+  const d = store.get('reactstc', { autoChats: [], stickers: null });
+  if (!Array.isArray(d.autoChats)) d.autoChats = [];
+  if (!(Array.isArray(d.stickers) && d.stickers.length)) d.stickers = null;
+  return d;
 }
 
-function saveDB(db) {
+function saveDB(d) {
+  store.set('reactstc', d);
   try {
     const dir = path.dirname(DB_PATH);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
