@@ -22,6 +22,14 @@ module.exports = {
   // Carpeta donde se guarda la sesión de WhatsApp (en Render: /data/sessions con Disk)
   sessionDir: process.env.SESSION_DIR || 'sessions',
 
+  // Calentamiento: tras conectar, el bot no hace tareas "pesadas" por su cuenta durante este tiempo
+  warmup: {
+    // Tiempo sin descargar media de "ver una vez" desde que el bot conecta (10 minutos)
+    viewOnceMs: 10 * 60 * 1000,
+    // Pausa aleatoria antes de cada descarga, ya pasado el calentamiento (ms)
+    viewOnceJitter: [2000, 7000],
+  },
+
   // Comportamiento "humano"
   human: {
     // Mensajes más viejos que esto (segundos) se ignoran, para no responder el historial al reconectar
