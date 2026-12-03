@@ -1,8 +1,5 @@
-const fs = require('fs');
-const path = require('path');
 const config = require('../config');
-
-const USERS_PATH = path.join(__dirname, '..', 'database', 'users.json');
+const db = require('../database/db');
 
 // ---------- Números ----------
 function jidToNumber(jid = '') {
@@ -17,8 +14,36 @@ function numberToJid(number) {
   return `${formatNumber(number)}@s.whatsapp.net`;
 }
 
-function isOwnerNumber(number) {
+// ---------- Owners (los del .env + los de la base de datos) ----------
+function ownersData() {
+  const list = db.get('owners', []);
+  return Array.isArray(list) ? list : [];
+}
+
+function isPrimaryOwner(number) {
   return config.owner.includes(formatNumber(number));
+}
+
+function isOwnerNumber(number) {
+  const n = formatNumber(number);
+  if (!n) return false;
+  return config.owner.includes(n) || ownersData().includes(n);
+}
+
+function listOwners() {
+  return [...new Set([...config.owner, ...ownersData()])];
+}
+
+function addOwner(number) {
+  const n = formatNumber(number);
+  const list = ownersData();
+  if (!list.includes(n)) list.push(n);
+  db.set('owners', list);
+}
+
+function removeOwner(number) {
+  const n = formatNumber(number);
+  db.set('owners', ownersData().filter((x) => x !== n));
 }
 
 // ---------- Tiempo ----------
@@ -36,71 +61,90 @@ function runtime(seconds) {
   return parts.join(' ');
 }
 
-// ---------- Base de datos de usuarios (JSON) ----------
-function readDB() {
-  try {
-    if (!fs.existsSync(USERS_PATH)) {
-      fs.writeFileSync(USERS_PATH, JSON.stringify({ premium: [], registered: [] }, null, 2));
-    }
-    const data = JSON.parse(fs.readFileSync(USERS_PATH, 'utf8'));
-    data.premium = Array.isArray(data.premium) ? data.premium : [];
-    data.registered = Array.isArray(data.registered) ? data.registered : [];
-    return data;
-  } catch (err) {
-    console.error('Error leyendo users.json:', err);
-    return { premium: [], registered: [] };
-  }
-}
+// ---------- Usuarios (premium y registrados) ----------
+function usersData() {
+  const d = db.get('users', { premium: [], registered: {} });
+  if (!Array.isArray(d.premium)) d.premium = [];
 
-function writeDB(data) {
-  try {
-    fs.writeFileSync(USERS_PATH, JSON.stringify(data, null, 2));
-  } catch (err) {
-    console.error('Error escribiendo users.json:', err);
+  // Migra el formato viejo (arreglo) al nuevo (objeto con datos)
+  if (Array.isArray(d.registered)) {
+    const obj = {};
+    for (const n of d.registered) obj[n] = { name: '', age: 0, date: null };
+    d.registered = obj;
+  } else if (!d.registered || typeof d.registered !== 'object') {
+    d.registered = {};
   }
+  return d;
 }
 
 function getUser(number) {
   const n = formatNumber(number);
-  const db = readDB();
+  const d = usersData();
+  const reg = d.registered[n];
   return {
     number: n,
-    premium: db.premium.includes(n),
-    registered: db.registered.includes(n),
+    premium: d.premium.includes(n),
+    registered: Boolean(reg),
+    name: reg ? reg.name : '',
+    age: reg ? reg.age : 0,
+    registeredAt: reg ? reg.date : null,
   };
 }
 
 function addPremium(number) {
   const n = formatNumber(number);
-  const db = readDB();
-  if (!db.premium.includes(n)) db.premium.push(n);
-  writeDB(db);
+  const d = usersData();
+  if (!d.premium.includes(n)) d.premium.push(n);
+  db.save('users');
 }
 
 function removePremium(number) {
   const n = formatNumber(number);
-  const db = readDB();
-  db.premium = db.premium.filter((x) => x !== n);
-  writeDB(db);
+  const d = usersData();
+  d.premium = d.premium.filter((x) => x !== n);
+  db.save('users');
 }
 
-function registerUser(number) {
+function registerUser(number, name, age) {
   const n = formatNumber(number);
-  const db = readDB();
-  if (!db.registered.includes(n)) db.registered.push(n);
-  writeDB(db);
+  const d = usersData();
+  const existed = Boolean(d.registered[n]);
+  d.registered[n] = {
+    name,
+    age,
+    date: (d.registered[n] && d.registered[n].date) || new Date().toISOString(),
+  };
+  db.save('users');
+  return { existed, total: Object.keys(d.registered).length };
+}
+
+// ---------- Ajustes por grupo ----------
+function getGroup(jid) {
+  const all = db.get('groups', {});
+  return { welcome: false, antilink: false, antispam: false, ...(all[jid] || {}) };
+}
+
+function setGroup(jid, patch) {
+  const all = db.get('groups', {});
+  all[jid] = { ...getGroup(jid), ...patch };
+  db.save('groups');
+  return all[jid];
 }
 
 module.exports = {
   jidToNumber,
   formatNumber,
   numberToJid,
+  isPrimaryOwner,
   isOwnerNumber,
+  listOwners,
+  addOwner,
+  removeOwner,
   runtime,
-  readDB,
-  writeDB,
   getUser,
   addPremium,
   removePremium,
   registerUser,
+  getGroup,
+  setGroup,
 };
