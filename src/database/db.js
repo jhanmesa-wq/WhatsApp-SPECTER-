@@ -144,4 +144,4 @@ async function flushAll() {
     }
   }
 }
-module.exports = { init, usingMongo, authCollection, collection, get, set, save, flush, flushAll };
+module.exports = { init, usingMongo, collection, get, set, save, flush, flushAll };
