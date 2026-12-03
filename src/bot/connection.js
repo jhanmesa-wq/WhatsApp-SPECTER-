@@ -14,15 +14,24 @@ const { handleMessage } = require('./handlers');
 const { cacheViewOnce } = require('../utils/viewonce');
 
 const logger = pino({ level: 'silent' });
-const SESSION_PATH = path.join(process.cwd(), config.sessionDir);
+const SESSION_PATH = path.resolve(process.cwd(), config.sessionDir);
 
 let sock = null;
 let starting = false;
 let status = 'disconnected'; // disconnected | connecting | waiting_pairing | connected
 let lastQR = null;
 let manualReset = false;
+let reconnectAttempts = 0;
+let reconnectTimer = null;
+let stopped = false; // true cuando hay otra instancia usando la sesión (440)
+
+// Control de códigos de vinculación
+let lastPairAt = 0;
+let pairTimes = [];
+let pairingInProgress = false;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
 
 function getStatus() {
   return status;
@@ -36,8 +45,32 @@ function getSocket() {
   return sock;
 }
 
+// Cierra el socket anterior por completo antes de crear uno nuevo (evita sockets duplicados)
+function destroySocket() {
+  if (!sock) return;
+  try {
+    sock.ev.removeAllListeners();
+  } catch {}
+  try {
+    sock.ws.removeAllListeners();
+    sock.ws.close();
+  } catch {}
+  sock = null;
+}
+
+function scheduleReconnect(delayMs) {
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    startBot().catch((e) => {
+      console.error('Error reconectando:', e.message);
+      scheduleReconnect(Math.min(5000 * 2 ** reconnectAttempts, 60000));
+    });
+  }, delayMs);
+}
+
 async function startBot() {
-  if (starting) return sock;
+  if (starting || stopped) return sock;
   starting = true;
   status = 'connecting';
 
@@ -54,24 +87,38 @@ async function startBot() {
       console.log('⚠️ No se pudo obtener la última versión de WhatsApp Web, uso la predeterminada.');
     }
 
+    destroySocket();
+
     sock = makeWASocket({
       ...(version ? { version } : {}),
       logger,
       printQRInTerminal: false,
-      // Necesario para que funcione la vinculación por código
+      // Perfil recomendado para que WhatsApp acepte la vinculación por código
       browser: Browsers.ubuntu('Chrome'),
       auth: {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, logger),
       },
+      // Comportamiento de cliente normal
       markOnlineOnConnect: false,
       syncFullHistory: false,
       generateHighQualityLinkPreview: false,
+      emitOwnEvents: true,
+      fireInitQueries: true,
+      keepAliveIntervalMs: 30000,
+      connectTimeoutMs: 60000,
+      retryRequestDelayMs: 350,
+      maxMsgRetryCount: 3,
+      getMessage: async () => undefined,
     });
 
-    sock.ev.on('creds.update', saveCreds);
-    
-    sock.ev.on('connection.update', async (update) => {
+    const current = sock;
+
+    current.ev.on('creds.update', saveCreds);
+
+    current.ev.on('connection.update', async (update) => {
+      if (current !== sock) return; // ignora eventos de sockets viejos
+
       const { connection, lastDisconnect, qr } = update;
 
       if (qr) {
@@ -86,7 +133,10 @@ async function startBot() {
       if (connection === 'open') {
         status = 'connected';
         lastQR = null;
-        console.log(`✅ ${config.botName} conectado como ${sock.user && sock.user.id}`);
+        starting = false;
+        pairingInProgress = false;
+        reconnectAttempts = 0;
+        console.log(`✅ ${config.botName} conectado como ${current.user && current.user.id}`);
       }
 
       if (connection === 'close') {
@@ -94,7 +144,6 @@ async function startBot() {
           lastDisconnect && lastDisconnect.error && lastDisconnect.error.output
             ? lastDisconnect.error.output.statusCode
             : 0;
-        const loggedOut = code === DisconnectReason.loggedOut;
 
         status = 'disconnected';
         lastQR = null;
@@ -103,24 +152,47 @@ async function startBot() {
 
         if (manualReset) return;
 
-        if (loggedOut) {
-          console.log('🚪 Sesión cerrada desde el teléfono. Borrando sesión...');
-          fs.rmSync(SESSION_PATH, { recursive: true, force: true });
+        // 515: WhatsApp pide reiniciar justo después de vincular. Es normal. Se conserva la sesión.
+        if (code === DisconnectReason.restartRequired) {
+          console.log('🔁 Reinicio requerido por WhatsApp (normal tras vincular).');
+          return scheduleReconnect(rand(500, 1200));
         }
 
-        await sleep(loggedOut ? 2000 : 3000);
-        startBot().catch((e) => console.error('Error reconectando:', e));
+        // 401: sesión cerrada desde el teléfono o rechazada
+        if (code === DisconnectReason.loggedOut) {
+          console.log('🚪 Sesión cerrada. Se borra y se espera una nueva vinculación.');
+          pairingInProgress = false;
+          fs.rmSync(SESSION_PATH, { recursive: true, force: true });
+          reconnectAttempts = 0;
+          return scheduleReconnect(rand(3000, 5000));
+        }
+
+        // 440: otra instancia está usando esta misma sesión. NO reconectar en bucle.
+        if (code === DisconnectReason.connectionReplaced) {
+          stopped = true;
+          console.log(
+            '⛔ La sesión se abrió en otra instancia (440). Detengo la reconexión para no entrar en bucle. Revisa que solo haya UNA instancia corriendo y reinicia el servicio.'
+          );
+          return;
+        }
+
+        // Otros cierres: reconexión con espera creciente y aleatoria
+        reconnectAttempts += 1;
+        const base = Math.min(3000 * 2 ** (reconnectAttempts - 1), 60000);
+        const delay = base + rand(0, 2000);
+        console.log(`⏳ Reintento #${reconnectAttempts} en ${Math.round(delay / 1000)}s`);
+        scheduleReconnect(delay);
       }
     });
 
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    current.ev.on('messages.upsert', async ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const msg of messages) {
         // Guarda los mensajes de "ver una vez" apenas llegan (para el comando .ver)
-        cacheViewOnce(sock, msg).catch(() => {});
+        cacheViewOnce(current, msg).catch(() => {});
 
         try {
-          await handleMessage(sock, msg);
+          await handleMessage(current, msg);
         } catch (err) {
           console.error('Error en handler:', err);
         }
@@ -136,7 +208,7 @@ async function startBot() {
 }
 
 // Espera a que el socket esté listo para pedir el código
-async function waitForPairingReady(timeoutMs = 20000) {
+async function waitForPairingReady(timeoutMs = 25000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (status === 'waiting_pairing') return true;
@@ -152,9 +224,25 @@ async function requestPairing(number) {
     throw new Error('Número inválido. Usa código de país y solo dígitos.');
   }
 
+  if (stopped) {
+    throw new Error('El bot está detenido porque la sesión se abrió en otra instancia. Reinicia el servicio.');
+  }
+
+  // Límites: demasiados códigos seguidos es de lo que más vigila WhatsApp
+  const now = Date.now();
+  pairTimes = pairTimes.filter((t) => now - t < 60 * 60 * 1000);
+
+  const wait = config.pairing.cooldownMs - (now - lastPairAt);
+  if (wait > 0) {
+    throw new Error(`Espera ${Math.ceil(wait / 1000)} segundos antes de pedir otro código.`);
+  }
+  if (pairTimes.length >= config.pairing.maxPerHour) {
+    throw new Error('Pediste demasiados códigos en la última hora. Espera un rato antes de intentar de nuevo.');
+  }
+
   if (!sock) await startBot();
 
-  if (status === 'connected' || (sock.authState && sock.authState.creds.registered)) {
+  if (status === 'connected' || (sock && sock.authState && sock.authState.creds.registered)) {
     throw new Error('Ya hay un WhatsApp vinculado. Pulsa "Reiniciar sesión" si quieres vincular otro.');
   }
 
@@ -163,7 +251,25 @@ async function requestPairing(number) {
     throw new Error('Ya hay un WhatsApp vinculado. Pulsa "Reiniciar sesión" si quieres vincular otro.');
   }
 
-  const raw = await sock.requestPairingCode(clean);
+  // Pausa variable antes de pedir el código (un cliente real no lo pide al milisegundo)
+  await sleep(rand(config.pairing.readyDelay[0], config.pairing.readyDelay[1]));
+
+  if (!sock || status !== 'waiting_pairing') {
+    throw new Error('La conexión cambió mientras se generaba el código. Intenta de nuevo.');
+  }
+
+  lastPairAt = Date.now();
+  pairTimes.push(lastPairAt);
+  pairingInProgress = true;
+
+  let raw;
+  try {
+    raw = await sock.requestPairingCode(clean);
+  } catch (err) {
+    pairingInProgress = false;
+    throw new Error('WhatsApp no aceptó la solicitud del código. Espera unos minutos e intenta de nuevo.');
+  }
+
   const formatted = raw.match(/.{1,4}/g).join('-');
   console.log(`🔑 Código de vinculación para ${clean}: ${formatted}`);
   return formatted;
@@ -171,23 +277,28 @@ async function requestPairing(number) {
 
 async function resetSession() {
   manualReset = true;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   try {
     if (sock) {
+      const old = sock;
       try {
-        sock.ev.removeAllListeners();
-        sock.ws.close();
+        await old.logout();
       } catch {}
-      try {
-        await sock.logout();
-      } catch {}
+      destroySocket();
     }
   } finally {
     sock = null;
     starting = false;
+    stopped = false;
     status = 'disconnected';
     lastQR = null;
+    pairingInProgress = false;
+    reconnectAttempts = 0;
     fs.rmSync(SESSION_PATH, { recursive: true, force: true });
-    await sleep(1000);
+    await sleep(rand(1500, 2500));
     manualReset = false;
     await startBot();
   }
