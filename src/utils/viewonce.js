@@ -3,6 +3,7 @@ const {
   downloadMediaMessage,
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
+const config = require('../config');
 
 const logger = pino({ level: 'silent' });
 
@@ -22,7 +23,34 @@ const TRANSPARENT_WRAPPERS = [
   'documentWithCaptionMessage',
 ];
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
+
 const cache = new Map();
+
+// ---------- Calentamiento ----------
+// Se marca una sola vez por ejecución del programa (cuando el bot conecta por primera vez).
+// Las reconexiones normales NO reinician el contador.
+let warmupStartedAt = 0;
+
+function startWarmup() {
+  if (warmupStartedAt) return;
+  warmupStartedAt = Date.now();
+  const min = Math.round(config.warmup.viewOnceMs / 60000);
+  console.log(`🌡️ Calentamiento iniciado: no se guardará media de "ver una vez" durante ${min} minutos.`);
+}
+
+function isWarm() {
+  if (!warmupStartedAt) return false;
+  return Date.now() - warmupStartedAt >= config.warmup.viewOnceMs;
+}
+
+function warmupRemainingMs() {
+  if (!warmupStartedAt) return config.warmup.viewOnceMs;
+  return Math.max(0, config.warmup.viewOnceMs - (Date.now() - warmupStartedAt));
+}
+
+let warmLogged = false;
 
 function prune() {
   const now = Date.now();
@@ -79,14 +107,35 @@ function getContextInfo(message) {
   return null;
 }
 
-// Se llama con CADA mensaje entrante. Si es "ver una vez", lo descarga y lo guarda.
+// Se llama con CADA mensaje entrante. Si es "ver una vez", lo descarga y lo guarda,
+// pero solo después del calentamiento y con una pausa aleatoria.
 async function cacheViewOnce(sock, msg) {
   try {
     const id = msg && msg.key && msg.key.id;
     if (!id || !msg.message) return;
+    if (msg.key.fromMe) return;
 
     const found = findViewOnce(msg.message);
     if (!found) return;
+
+    // Durante el calentamiento no se descarga nada
+    if (!isWarm()) {
+      const mins = Math.ceil(warmupRemainingMs() / 60000);
+      console.log(`⏳ "Ver una vez" recibido en calentamiento (faltan ~${mins} min). No se guarda.`);
+      return;
+    }
+
+    if (!warmLogged) {
+      warmLogged = true;
+      console.log('✅ Calentamiento terminado: ya se guardan los mensajes de "ver una vez".');
+    }
+
+    // Ignora mensajes viejos (historial al reconectar)
+    const ts = Number(msg.messageTimestamp) || 0;
+    if (ts && Math.floor(Date.now() / 1000) - ts > 120) return;
+
+    // Pausa aleatoria: un cliente real no descarga al milisegundo
+    await sleep(rand(config.warmup.viewOnceJitter[0], config.warmup.viewOnceJitter[1]));
 
     const buffer = await downloadMediaMessage(
       msg,
@@ -157,4 +206,7 @@ module.exports = {
   cacheViewOnce,
   getCached,
   downloadFromQuoted,
+  startWarmup,
+  isWarm,
+  warmupRemainingMs,
 };
