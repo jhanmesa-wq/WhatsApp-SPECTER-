@@ -8,7 +8,8 @@ module.exports = {
   // Prefijos aceptados
   prefix: ['.', '*', '/', '!', '#', ',', "'", ';', ':', '+'],
 
-  // Dueño(s) del bot (solo dígitos). Puedes agregar más números al arreglo.
+  // Owner principal (viene del .env y no se puede quitar con .delowner).
+  // Los que agregues con .addowner se guardan en la base de datos.
   owner: ownerNumber ? [ownerNumber] : [],
   ownerName: 'Owner',
 
@@ -19,37 +20,68 @@ module.exports = {
   port: Number(process.env.PORT) || 3000,
   panelKey: process.env.PANEL_KEY || '',
 
-  // Carpeta donde se guarda la sesión de WhatsApp (en Render: /data/sessions con Disk)
+  // Solo se usa si NO hay MONGO_URI (modo archivos, por ejemplo para pruebas en Termux)
   sessionDir: process.env.SESSION_DIR || 'sessions',
+
+  // MongoDB
+  mongo: {
+    uri: process.env.MONGO_URI || '',
+    dbName: process.env.MONGO_DB || 'specter',
+  },
+
+  // Links del menú
+  links: {
+    channel: process.env.CHANNEL_URL || '',
+    group: process.env.GROUP_URL || '',
+  },
+  // true = intenta mandar botones; false = links como texto
+  menuButtons: process.env.MENU_BUTTONS !== 'false',
+
+  // Moderación
+  moderation: {
+    // 'invites' = solo links de grupos de WhatsApp | 'all' = cualquier link
+    antilinkMode: 'invites',
+    // true = además de borrar el mensaje, expulsa al usuario
+    antilinkKick: true,
+    antispam: {
+      maxRepeats: 10,        // se activa al pasar de 10 mensajes repetidos
+      windowMs: 60 * 1000,   // los repetidos deben ocurrir dentro de este tiempo
+      closeMs: 20 * 1000,    // tiempo que el grupo queda cerrado
+      ignoreAdmins: true,
+    },
+  },
+
+  // Bienvenida / despedida
+  welcome: {
+    imageFormat: 'png', // 'png' o 'webp'
+    maxPerEvent: 5,     // máximo de mensajes cuando entran muchos a la vez
+    welcomeText:
+      '👋 *¡Bienvenido/a!*\n\nHola {user}, te damos la bienvenida a *{group}* 🎉\nAhora somos *{count}* miembros.\n\n📜 Respeta las reglas y disfruta del grupo.',
+    byeText:
+      '👋 *Hasta pronto*\n\n{user} salió de *{group}*.\nAhora somos *{count}* miembros.',
+  },
 
   // Calentamiento: tras conectar, el bot no hace tareas "pesadas" por su cuenta durante este tiempo
   warmup: {
-    // Tiempo sin descargar media de "ver una vez" desde que el bot conecta (10 minutos)
     viewOnceMs: 10 * 60 * 1000,
-    // Pausa aleatoria antes de cada descarga, ya pasado el calentamiento (ms)
     viewOnceJitter: [2000, 7000],
   },
 
   // Comportamiento "humano"
   human: {
-    // Mensajes más viejos que esto (segundos) se ignoran, para no responder el historial al reconectar
     maxMessageAgeSec: 30,
-    // Tiempo mínimo entre comandos del mismo usuario (ms). El owner no tiene límite.
     userCooldownMs: 3000,
-    // Pausa antes de empezar a "escribir" (ms)
     readDelay: [600, 1800],
-    // Velocidad de escritura simulada (ms por carácter) y límites de la pausa total
     typingPerChar: [25, 55],
     typingMin: 700,
     typingMax: 4000,
-    // Separación mínima entre respuestas del bot (ms)
     queueGap: [900, 2200],
   },
 
   // Límites para pedir códigos de vinculación
   pairing: {
-    cooldownMs: 60 * 1000,        // 1 código por minuto
+    cooldownMs: 60 * 1000,
     maxPerHour: 5,
-    readyDelay: [2500, 4500],     // espera tras abrir el socket antes de pedir el código
+    readyDelay: [2500, 4500],
   },
 };
