@@ -1,0 +1,207 @@
+const fs = require('fs');
+const path = require('path');
+const config = require('../config');
+const { jidToNumber, isOwnerNumber, getUser } = require('../utils/helpers');
+const { extractText, getSenderJid, getRawSender } = require('../utils/message');
+const { getMeta, isAdminOf, isBotAdmin: botIsAdmin } = require('../utils/groups');
+
+// ---------- Utilidades de tiempo ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
+const BOOT_TIME = Math.floor(Date.now() / 1000);
+
+// ---------- Carga automática de comandos ----------
+const commands = new Map();
+const commandsDir = path.join(__dirname, 'commands');
+
+function loadCommands() {
+  commands.clear();
+  const files = fs.readdirSync(commandsDir).filter((f) => f.endsWith('.js'));
+  for (const file of files) {
+    try {
+      const cmd = require(path.join(commandsDir, file));
+      if (!cmd.name || typeof cmd.run !== 'function') {
+        console.log(`⚠️ Comando inválido omitido: ${file}`);
+        continue;
+      }
+      commands.set(cmd.name.toLowerCase(), cmd);
+      (cmd.aliases || []).forEach((a) => commands.set(a.toLowerCase(), cmd));
+    } catch (err) {
+      console.error(`Error cargando comando ${file}:`, err);
+    }
+  }
+  console.log(`📦 Comandos cargados: ${[...new Set(commands.values())].map((c) => c.name).join(', ')}`);
+}
+
+loadCommands();
+
+function findPrefix(text) {
+  return config.prefix.find((p) => text.startsWith(p)) || null;
+}
+
+// ---------- Cola de respuestas (un comando a la vez, con pausas variables) ----------
+let queue = Promise.resolve();
+let lastRunAt = 0;
+
+function enqueue(task) {
+  const next = queue.then(async () => {
+    const gap = rand(config.human.queueGap[0], config.human.queueGap[1]);
+    const wait = gap - (Date.now() - lastRunAt);
+    if (wait > 0) await sleep(wait);
+    try {
+      await task();
+    } finally {
+      lastRunAt = Date.now();
+    }
+  });
+  queue = next.catch(() => {});
+  return next;
+}
+
+// ---------- Cooldown por usuario ----------
+const lastCommandAt = new Map();
+
+function onCooldown(number, isOwner) {
+  if (isOwner) return false;
+  const now = Date.now();
+  const last = lastCommandAt.get(number) || 0;
+  if (now - last < config.human.userCooldownMs) return true;
+  lastCommandAt.set(number, now);
+
+  if (lastCommandAt.size > 500) {
+    for (const [k, t] of lastCommandAt) {
+      if (now - t > 60000) lastCommandAt.delete(k);
+    }
+  }
+  return false;
+}
+
+// ---------- Simulación de comportamiento humano ----------
+async function simulateHuman(sock, msg, from, replyLength) {
+  const h = config.human;
+  try {
+    await sleep(rand(h.readDelay[0], h.readDelay[1]));
+    await sock.readMessages([msg.key]);
+
+    await sleep(rand(300, 900));
+    await sock.sendPresenceUpdate('composing', from);
+
+    const perChar = rand(h.typingPerChar[0], h.typingPerChar[1]);
+    const typing = Math.min(Math.max(replyLength * perChar, h.typingMin), h.typingMax);
+    await sleep(typing);
+
+    await sock.sendPresenceUpdate('paused', from);
+    await sleep(rand(150, 500));
+  } catch {
+    // Si falla la presencia no pasa nada, el comando sigue
+  }
+}
+
+// ---------- Handler principal ----------
+async function handleMessage(sock, msg) {
+  if (!msg || !msg.message) return;
+  if (msg.key.remoteJid === 'status@broadcast') return;
+
+  // Ignora mensajes viejos (al reconectar llega historial)
+  const ts = Number(msg.messageTimestamp) || 0;
+  if (ts && BOOT_TIME - ts > config.human.maxMessageAgeSec) return;
+  if (ts && Math.floor(Date.now() / 1000) - ts > config.human.maxMessageAgeSec) return;
+
+  const from = msg.key.remoteJid;
+  const isGroup = from.endsWith('@g.us');
+  const fromMe = !!msg.key.fromMe;
+
+  const senderJid = getSenderJid(sock, msg);
+  const rawSender = getRawSender(sock, msg);
+  const senderNumber = jidToNumber(senderJid);
+
+  const text = extractText(msg.message).trim();
+  if (!text) return;
+
+  const prefix = findPrefix(text);
+  if (!prefix) return;
+
+  const body = text.slice(prefix.length).trim();
+  if (!body) return;
+
+  const args = body.split(/\s+/);
+  const commandName = args.shift().toLowerCase();
+  const command = commands.get(commandName);
+  if (!command) return;
+
+  const isOwner = fromMe || isOwnerNumber(senderNumber);
+  const user = getUser(senderNumber);
+
+  // Si alguien manda comandos muy seguido, se ignora en silencio
+  if (onCooldown(senderNumber, isOwner)) return;
+
+  await enqueue(async () => {
+    const send = (content) => sock.sendMessage(from, content, { quoted: msg });
+
+    // Datos del grupo (solo si el comando los necesita)
+    let groupMeta = null;
+    let isAdmin = false;
+    let isBotAdmin = false;
+    if (isGroup && (command.groupOnly || command.adminOnly || command.botAdminOnly)) {
+      try {
+        groupMeta = await getMeta(sock, from);
+        isAdmin = isAdminOf(groupMeta, [rawSender, senderJid]);
+        isBotAdmin = botIsAdmin(groupMeta, sock);
+      } catch (err) {
+        console.error('Error leyendo datos del grupo:', err.message);
+      }
+    }
+
+    if (command.ownerOnly && !isOwner) {
+      await simulateHuman(sock, msg, from, 35);
+      return send({ text: '❌ Este comando es solo para el owner.' });
+    }
+    if (command.premiumOnly && !isOwner && !user.premium) {
+      await simulateHuman(sock, msg, from, 40);
+      return send({ text: '💎 Este comando es solo para usuarios premium.' });
+    }
+    if (command.groupOnly && !isGroup) {
+      await simulateHuman(sock, msg, from, 38);
+      return send({ text: '👥 Este comando solo funciona en grupos.' });
+    }
+    if (command.adminOnly && !isAdmin && !isOwner) {
+      await simulateHuman(sock, msg, from, 38);
+      return send({ text: '🛡️ Este comando es solo para admins del grupo.' });
+    }
+    if (command.botAdminOnly && !isBotAdmin) {
+      await simulateHuman(sock, msg, from, 40);
+      return send({ text: '⚠️ Necesito ser admin del grupo para hacer eso.' });
+    }
+
+    const estimatedLength = command.name === 'menu' ? 220 : 60;
+    await simulateHuman(sock, msg, from, estimatedLength);
+
+    try {
+      await command.run({
+        sock,
+        msg,
+        args,
+        text: args.join(' '),
+        from,
+        isGroup,
+        sender: senderJid,
+        rawSender,
+        senderNumber,
+        isOwner,
+        isAdmin,
+        isBotAdmin,
+        groupMeta,
+        user,
+        prefix,
+        commandName,
+        commands,
+        config,
+      });
+    } catch (err) {
+      console.error(`Error ejecutando ${commandName}:`, err);
+      await send({ text: '⚠️ Ocurrió un error ejecutando el comando.' });
+    }
+  });
+}
+
+module.exports = { handleMessage, loadCommands, commands };
