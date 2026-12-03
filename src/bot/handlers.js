@@ -129,7 +129,7 @@ async function handleMessage(sock, msg) {
   const command = commands.get(commandName);
   if (!command) return;
 
-  const isOwner = fromMe || isOwnerNumber(senderNumber);
+  const isOwner = (fromMe && !sock.isSubBot) || isOwnerNumber(senderNumber);
   const user = getUser(senderNumber);
 
   // Si alguien manda comandos muy seguido, se ignora en silencio
