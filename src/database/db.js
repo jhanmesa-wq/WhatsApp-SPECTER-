@@ -87,6 +87,11 @@ function usingMongo() {
 function authCollection() {
   if (!mongo) throw new Error('MongoDB no está activo.');
   return database.collection('auth');
+// Colección de MongoDB por nombre (la usan los sub-bots, una por número)
+function collection(name) {
+  if (!mongo) throw new Error('MongoDB no está activo.');
+  return database.collection(name);
+}
 }
 
 // Devuelve el valor guardado (el mismo objeto de la memoria). Si lo modificas, llama a save(nombre).
@@ -139,5 +144,4 @@ async function flushAll() {
     }
   }
 }
-
-module.exports = { init, usingMongo, authCollection, get, set, save, flush, flushAll };
+module.exports = { init, usingMongo, authCollection, collection, get, set, save, flush, flushAll };
