@@ -8,6 +8,7 @@ const {
 const pino = require('pino');
 const path = require('path');
 const fs = require('fs');
+const { autoReact } = require('../utils/stickerReact');
 const config = require('../config');
 const { handleMessage } = require('./handlers');
 const { cacheViewOnce, startWarmup } = require('../utils/viewonce');
@@ -191,7 +192,8 @@ async function startBot() {
       for (const msg of messages) {
         // Guarda los mensajes de "ver una vez" (solo tras el calentamiento, con pausa aleatoria)
         cacheViewOnce(created, msg).catch(() => {});
-
+        // Auto reacción con sticker (solo chats con ".rstc auto on")
+        autoReact(created, msg).catch(() => {});
         try {
           await handleMessage(created, msg);
         } catch (err) {
