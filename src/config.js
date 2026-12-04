@@ -9,7 +9,25 @@ module.exports = {
   prefix: ['.', '*', '/', '!', '#', ',', "'", ';', ':', '+'],
   // ID del canal donde .canals publica (termina en @newsletter)
   channelJid: process.env.CHANNEL_JID || '',
+  // Expulsar reaccionando a un mensaje (solo en grupos con ".reactkick on")
+  reactKick: {
+    emojis: ['⚠️', '☠️', '👢'],
+  },
 
+  // Anti-kudeta (solo en grupos con ".antikudeta on")
+  antiKudeta: {
+    windowMs: 10 * 1000,
+    // true = si hay 2 acciones hostiles seguidas, también quita el admin a los demás admins
+    demoteOthers: false,
+  },
+
+  // .kickall
+  kickall: {
+    batchSize: 5,               // personas por tanda
+    pauseMs: [2500, 5000],      // pausa aleatoria entre tandas
+    confirmMs: 60 * 1000,       // tiempo para confirmar
+    max: 1000,                  // máximo por ejecución
+  },
   // Datos que llevan los stickers que crea el bot
   sticker: {
     packname: process.env.STICKER_PACK || 'SPECTER',
