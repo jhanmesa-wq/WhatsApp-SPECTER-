@@ -13,7 +13,11 @@ module.exports = {
   reactKick: {
     emojis: ['⚠️', '☠️', '👢'],
   },
-
+    // Plan B: IDs LID del owner (separados por coma). Solo si el bot no logra resolverlo solo.
+  ownerLids: String(process.env.OWNER_LID || '')
+    .split(',')
+    .map((x) => x.replace(/\D/g, ''))
+    .filter(Boolean),
   // Anti-kudeta (solo en grupos con ".antikudeta on")
   antiKudeta: {
     windowMs: 10 * 1000,
