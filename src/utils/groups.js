@@ -2,7 +2,10 @@ const { jidToNumber } = require('./helpers');
 
 const TTL = 60 * 1000;
 const cache = new Map();
-
+function findParticipant(meta, number) {
+  const n = String(number);
+  return (meta.participants || []).find((p) => participantNumbers(p).includes(n)) || null;
+}
 // Metadatos del grupo con caché de 60 s (pedirlos a cada mensaje es muy sospechoso para WhatsApp)
 async function getMeta(sock, jid, force = false) {
   const c = cache.get(jid);
@@ -32,5 +35,4 @@ function isAdminOf(meta, jids) {
 function isBotAdmin(meta, sock) {
   return isAdminOf(meta, [sock.user && sock.user.id, sock.user && sock.user.lid]);
 }
-
-module.exports = { getMeta, invalidate, isAdminOf, isBotAdmin };
+module.exports = { getMeta, invalidate, isAdminOf, isBotAdmin, participantNumbers, findParticipant };
