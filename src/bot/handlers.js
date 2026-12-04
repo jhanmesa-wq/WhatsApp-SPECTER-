@@ -151,7 +151,11 @@ async function handleMessage(sock, msg) {
         console.error('Error leyendo datos del grupo:', err.message);
       }
     }
-
+        // Comandos que solo funcionan en el bot principal (no en sub-bots)
+    if (command.mainOnly && sock.isSubBot) {
+      await simulateHuman(sock, msg, from, 40);
+      return send({ text: '🤖 Este comando solo funciona en el bot principal.' });
+    }
     if (command.ownerOnly && !isOwner) {
       await simulateHuman(sock, msg, from, 35);
       return send({ text: '❌ Este comando es solo para el owner.' });
