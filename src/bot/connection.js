@@ -9,6 +9,7 @@ const pino = require('pino');
 const path = require('path');
 const fs = require('fs');
 const config = require('../config');
+const { handleReaction } = require('./reactkick');
 const db = require('../database/db');
 const { resumeBans } = require('./bans');
 const { useMongoAuthState } = require('../database/mongoAuth');
@@ -238,7 +239,8 @@ async function startBot() {
 
         // Antilink y antispam
         moderate(created, msg).catch((e) => console.error('Error en moderación:', e.message));
-
+        // Expulsar con reacción (solo grupos con ".reactkick on"
+        handleReaction(created, msg).catch((e) => console.error('Error en reactkick:', e.message));
         try {
           await handleMessage(created, msg);
         } catch (err) {
