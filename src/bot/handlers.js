@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 const { jidToNumber, isOwnerNumber, getUser } = require('../utils/helpers');
-const { extractText, getSenderJid, getRawSender } = require('../utils/message');
+const { extractText, getSenderJid, getRawSender, ensureSenderKnown } = require('../utils/message');
 const { getMeta, isAdminOf, isBotAdmin: botIsAdmin } = require('../utils/groups');
 
 // ---------- Utilidades de tiempo ----------
@@ -110,7 +110,9 @@ async function handleMessage(sock, msg) {
   const from = msg.key.remoteJid;
   const isGroup = from.endsWith('@g.us');
   const fromMe = !!msg.key.fromMe;
-
+  // Si qun escribe viene como LID, averigua su número real antes de revisar permisos
+  await ensureSenderKnown(sock, msg);
+  
   const senderJid = getSenderJid(sock, msg);
   const rawSender = getRawSender(sock, msg);
   const senderNumber = jidToNumber(senderJid);
