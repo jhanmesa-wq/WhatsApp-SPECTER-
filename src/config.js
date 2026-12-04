@@ -7,7 +7,20 @@ module.exports = {
 
   // Prefijos aceptados
   prefix: ['.', '*', '/', '!', '#', ',', "'", ';', ':', '+'],
+  // ID del canal donde .canals publica (termina en @newsletter)
+  channelJid: process.env.CHANNEL_JID || '',
 
+  // Datos que llevan los stickers que crea el bot
+  sticker: {
+    packname: process.env.STICKER_PACK || 'SPECTER',
+    author: process.env.STICKER_AUTHOR || 'Bot',
+  },
+
+  // Advertencias: al pasar de este número, ban permanente
+  war: { maxWarns: 3 },
+
+  // Ban temporal: máximo de días permitido
+  ban: { maxDays: 30 },
   // Owner principal (viene del .env y no se puede quitar con .delowner).
   // Los que agregues con .addowner se guardan en la base de datos.
   owner: ownerNumber ? [ownerNumber] : [],
