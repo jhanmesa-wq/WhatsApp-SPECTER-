@@ -2,8 +2,8 @@ const { normalizeMessageContent } = require('@whiskeysockets/baileys');
 const { jidToNumber, learnLid, resolveLid } = require('./helpers');
 const { getMeta } = require('./groups');
 const { proto, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
-const { runtime } = require('../../utils/helpers');
-const { reactWithSticker } = require('../../utils/stickerReact');
+const { runtime } = require('./helpers');
+const { reactWithSticker } = require('./stickerReact');
 
 // Respuesta de un botón/lista interactiva: viene como JSON con el id que mandamos
 function nativeFlowId(m) {
