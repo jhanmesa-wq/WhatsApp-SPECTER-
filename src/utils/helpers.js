@@ -5,7 +5,24 @@ const db = require('../database/db');
 function jidToNumber(jid = '') {
   return String(jid).split('@')[0].split(':')[0].replace(/\D/g, '');
 }
+function lidStore() {
+  return db.get('lids', {});
+}
 
+function learnLid(lid, pn) {
+  const l = jidToNumber(lid);
+  const p = jidToNumber(pn);
+  if (!l || !p || l === p) return;
+  const store = lidStore();
+  if (store[l] !== p) {
+    store[l] = p;
+    db.save('lids');
+  }
+}
+
+function resolveLid(lidOrNumber) {
+  return lidStore()[jidToNumber(lidOrNumber)] || null;
+}
 function formatNumber(number) {
   return String(number || '').replace(/\D/g, '');
 }
@@ -27,9 +44,16 @@ function isPrimaryOwner(number) {
 function isOwnerNumber(number) {
   const n = formatNumber(number);
   if (!n) return false;
-  return config.owner.includes(n) || ownersData().includes(n);
+  const real = lidStore()[n] || n; // si es un LID conocido, se usa su número real
+  const owners = ownersData();
+  return (
+    config.owner.includes(real) ||
+    config.owner.includes(n) ||
+    config.ownerLids.includes(n) ||
+    owners.includes(real) ||
+    owners.includes(n)
+  );
 }
-
 function listOwners() {
   return [...new Set([...config.owner, ...ownersData()])];
 }
@@ -137,6 +161,8 @@ module.exports = {
   numberToJid,
   isPrimaryOwner,
   isOwnerNumber,
+  learnLid,
+  resolveLid,
   listOwners,
   addOwner,
   removeOwner,
