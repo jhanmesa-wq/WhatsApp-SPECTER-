@@ -1,6 +1,7 @@
 const config = require('../config');
 const { getGroup, jidToNumber } = require('../utils/helpers');
 const { getMeta, invalidate } = require('../utils/groups');
+const { enforceOnJoin } = require('./bans');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
@@ -49,7 +50,14 @@ async function handleParticipants(sock, update) {
 
   invalidate(groupJid);
   if (action !== 'add' && action !== 'remove') return;
-
+  // Si entra alguien baneado, se vuelve a expulsar (aunque la bienvenida esté apagada)
+  let kicked = [];
+  if (action === 'add') {
+    kicked = await enforceOnJoin(sock, groupJid, update.participants).catch((e) => {
+      console.error('Error aplicando bans:', e.message);
+      return [];
+    });
+      }
   const settings = getGroup(groupJid);
   if (!settings.welcome) return;
 
@@ -60,8 +68,10 @@ async function handleParticipants(sock, update) {
 
   // Ignora los eventos del propio bot
   const botNumbers = [sock.user && sock.user.id, sock.user && sock.user.lid].filter(Boolean).map(jidToNumber);
-  const targets = jids.filter((j) => !botNumbers.includes(jidToNumber(j))).slice(0, config.welcome.maxPerEvent);
+  const targets = jids.filter((j) => !botNumbers.includes(jidToNumber(j)) && !kicked.includes(j))
+    .slice(0, config.welcome.maxPerEvent);
   if (!targets.length) return;
+
 
   let meta;
   try {
