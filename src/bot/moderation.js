@@ -1,8 +1,8 @@
 const { normalizeMessageContent } = require('@whiskeysockets/baileys');
 const config = require('../config');
 const db = require('../database/db');
+const { extractText, getSenderJid, getRawSender, ensureSenderKnown } = require('../utils/message');
 const { getGroup, isOwnerNumber, jidToNumber } = require('../utils/helpers');
-const { extractText, getSenderJid, getRawSender } = require('../utils/message');
 const { getMeta, isAdminOf, isBotAdmin, invalidate } = require('../utils/groups');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -166,7 +166,7 @@ async function moderate(sock, msg) {
   // Ignora mensajes viejos (historial al reconectar)
   const ts = Number(msg.messageTimestamp) || 0;
   if (ts && Math.floor(Date.now() / 1000) - ts > 30) return;
-
+  await ensureSenderKnown(sock, msg);
   const senderJid = getSenderJid(sock, msg);
   const rawSender = getRawSender(sock, msg);
   const senderNumber = jidToNumber(senderJid);
