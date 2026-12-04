@@ -1,4 +1,4 @@
-const { jidToNumber } = require('./helpers');
+const { jidToNumber, learnLid } = require('./helpers');
 
 const TTL = 60 * 1000;
 const cache = new Map();
@@ -6,15 +6,27 @@ function findParticipant(meta, number) {
   const n = String(number);
   return (meta.participants || []).find((p) => participantNumbers(p).includes(n)) || null;
 }
-// Metadatos del grupo con caché de 60 s (pedirlos a cada mensaje es muy sospechoso para WhatsApp)
+
+// Cada vez que se leen los datos de un grupo, se aprenden los números reales de los LID
+function learnParticipants(meta) {
+  for (const p of meta.participants || []) {
+    const lids = [p.id, p.lid].filter((x) => x && String(x).endsWith('@lid'));
+    const pns = [p.phoneNumber, p.jid, p.id].filter((x) => x && String(x).endsWith('@s.whatsapp.net'));
+    if (lids.length && pns.length) {
+      for (const l of lids) learnLid(l, pns[0]);
+    }
+  }
+}
+
+// Metadatos del grupo con caché de 60 s
 async function getMeta(sock, jid, force = false) {
   const c = cache.get(jid);
   if (!force && c && Date.now() - c.time < TTL) return c.meta;
   const meta = await sock.groupMetadata(jid);
   cache.set(jid, { time: Date.now(), meta });
+  learnParticipants(meta);
   return meta;
 }
-
 function invalidate(jid) {
   cache.delete(jid);
 }
