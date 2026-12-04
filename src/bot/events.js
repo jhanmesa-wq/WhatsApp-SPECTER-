@@ -1,4 +1,6 @@
 const config = require('../config');
+const { antiKudeta } = require('./antikudeta');
+const { isQuiet } = require('../utils/quiet');
 const { getGroup, jidToNumber } = require('../utils/helpers');
 const { getMeta, invalidate } = require('../utils/groups');
 const { enforceOnJoin } = require('./bans');
@@ -49,6 +51,7 @@ async function handleParticipants(sock, update) {
   const action = update.action;
 
   invalidate(groupJid);
+  antiKudeta(sock, update).catch((e) => console.error('Error en anti-kudeta:', e.message));
   if (action !== 'add' && action !== 'remove') return;
   // Si entra alguien baneado, se vuelve a expulsar (aunque la bienvenida esté apagada)
   let kicked = [];
@@ -59,6 +62,7 @@ async function handleParticipants(sock, update) {
     });
       }
   const settings = getGroup(groupJid);
+  if (isQuiet(groupJid)) return;
   if (!settings.welcome) return;
 
   // Versiones nuevas mandan objetos; las viejas, texto
