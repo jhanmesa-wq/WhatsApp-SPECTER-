@@ -1,6 +1,6 @@
 const config = require('../config');
 const { getGroup, isOwnerNumber, jidToNumber } = require('../utils/helpers');
-const { getRawSender, getSenderJid } = require('../utils/message');
+const { getRawSender, getSenderJid, ensureSenderKnown } = require('../utils/message');
 const {
   getMeta,
   invalidate,
@@ -41,7 +41,7 @@ async function handleReaction(sock, msg) {
   if (!targetKey || targetKey.fromMe) return;
   const targetRaw = targetKey.participant;
   if (!targetRaw) return;
-
+  await ensureSenderKnown(sock, msg);
   const reactorRaw = getRawSender(sock, msg);
   const reactorJid = getSenderJid(sock, msg);
 
