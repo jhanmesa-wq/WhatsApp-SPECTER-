@@ -1,5 +1,5 @@
 const { normalizeMessageContent } = require('@whiskeysockets/baileys');
-const { jidToNumber } = require('./helpers');
+const { jidToNumber, learnLid, resolveLid } = require('./helpers');
 const { getMeta } = require('./groups');
 const { proto, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
 const { runtime } = require('../../utils/helpers');
@@ -45,19 +45,79 @@ function getRawSender(sock, msg) {
   return from;
 }
 
-// Quien envía, preferiendo el número de teléfono real cuando WhatsApp lo da (versiones nuevas con LID)
+// Número real que WhatsApp entrega junto al LID (el nombre del campo cambia según la versión)
+function altPn(k) {
+  for (const v of [k.participantAlt, k.remoteJidAlt, k.participantPn, k.participant_pn]) {
+    if (v && String(v).endsWith('@s.whatsapp.net')) return v;
+  }
+  return null;
+}
+
+// Quien envía, con su número real (usando lo aprendido si viene como LID)
 function getSenderJid(sock, msg) {
   const k = msg.key;
   const from = k.remoteJid;
   if (k.fromMe) return sock.user.id;
 
-  if (from.endsWith('@g.us')) {
-    const alt = k.participantAlt;
-    return alt && alt.endsWith('@s.whatsapp.net') ? alt : k.participant || msg.participant;
+  const raw = from.endsWith('@g.us') ? k.participant || msg.participant : from;
+
+  const alt = altPn(k);
+  if (alt) {
+    if (raw && raw.endsWith('@lid')) learnLid(raw, alt);
+    return alt;
   }
 
-  const alt = k.remoteJidAlt;
-  return from.endsWith('@lid') && alt ? alt : from;
+  if (raw && raw.endsWith('@lid')) {
+    const pn = resolveLid(raw);
+    if (pn) return `${pn}@s.whatsapp.net`;
+  }
+  return raw;
+}
+
+// Se llama antes de leer el remitente: si viene como LID desconocido, intenta averiguar su número
+const triedAt = new Map();
+
+async function ensureSenderKnown(sock, msg) {
+  try {
+    const k = msg.key;
+    if (!k || k.fromMe) return;
+
+    const from = k.remoteJid;
+    const raw = from.endsWith('@g.us') ? k.participant || msg.participant : from;
+    if (!raw || !raw.endsWith('@lid')) return;
+
+    const alt = altPn(k);
+    if (alt) return learnLid(raw, alt);
+    if (resolveLid(raw)) return;
+
+    // 1) Datos del grupo (en caché)
+    if (from.endsWith('@g.us')) {
+      await getMeta(sock, from);
+      if (resolveLid(raw)) return;
+    }
+
+    // 2) Un intento extra cada 10 minutos por persona, para no pedir datos de más
+    const last = triedAt.get(raw) || 0;
+    if (Date.now() - last < 10 * 60 * 1000) return;
+    triedAt.set(raw, Date.now());
+    if (triedAt.size > 500) {
+      for (const [r, t] of triedAt) if (Date.now() - t > 10 * 60 * 1000) triedAt.delete(r);
+    }
+
+    if (from.endsWith('@g.us')) {
+      await getMeta(sock, from, true);
+      if (resolveLid(raw)) return;
+    }
+
+    // 3) El mapa interno de la librería (si lo tiene)
+    const repo = sock.signalRepository && sock.signalRepository.lidMapping;
+    if (repo && repo.getPNForLID) {
+      const pn = await repo.getPNForLID(raw);
+      if (pn) learnLid(raw, pn);
+    }
+  } catch {
+    // si no se puede averiguar, se sigue con lo que haya
+  }
 }
 
 function getContext(message) {
@@ -121,4 +181,5 @@ module.exports = {
   getContext,
   jidToRealNumber,
   resolveTarget,
+  ensureSenderKnown,
 };
