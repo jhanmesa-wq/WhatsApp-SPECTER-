@@ -23,6 +23,8 @@
     "mongodb": "^6.8.0",
     "pino": "^9.3.2",
     "qrcode": "^1.5.4",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "node-webpmux": "^3.1.7",
+    "protobufjs": "^7.2.4"
   }
 }
