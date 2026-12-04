@@ -1,6 +1,21 @@
 const { normalizeMessageContent } = require('@whiskeysockets/baileys');
 const { jidToNumber } = require('./helpers');
 const { getMeta } = require('./groups');
+const { proto, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+const { runtime } = require('../../utils/helpers');
+const { reactWithSticker } = require('../../utils/stickerReact');
+
+// Respuesta de un botón/lista interactiva: viene como JSON con el id que mandamos
+function nativeFlowId(m) {
+  try {
+    const flow = m.interactiveResponseMessage && m.interactiveResponseMessage.nativeFlowResponseMessage;
+    if (!flow || !flow.paramsJson) return '';
+    const parsed = JSON.parse(flow.paramsJson);
+    return (parsed && parsed.id) || '';
+  } catch {
+    return '';
+  }
+}
 
 function extractText(message) {
   if (!message) return '';
@@ -17,10 +32,10 @@ function extractText(message) {
       m.listResponseMessage.singleSelectReply &&
       m.listResponseMessage.singleSelectReply.selectedRowId) ||
     (m.templateButtonReplyMessage && m.templateButtonReplyMessage.selectedId) ||
+    nativeFlowId(m) ||
     ''
   );
 }
-
 // Identificador "crudo" de quien envía (el que usa WhatsApp, puede ser un LID)
 function getRawSender(sock, msg) {
   const k = msg.key;
