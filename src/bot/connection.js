@@ -10,6 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const config = require('../config');
 const db = require('../database/db');
+const { resumeBans } = require('./bans');
 const { useMongoAuthState } = require('../database/mongoAuth');
 const { handleMessage } = require('./handlers');
 const { moderate, resumePending } = require('./moderation');
@@ -159,8 +160,7 @@ async function startBot() {
 
         // Reabre grupos que quedaron cerrados por antispam si el bot se reinició
         resumePending(created).catch(() => {});
-
-        // Reconecta los sub-bots guardados (escalonado, una sola vez por ejecución)
+        resumeBans(created).catch((e) => console.error('Error retomando bans:', e.message));
         restoreSubBots().catch((e) => console.error('Error restaurando sub-bots:', e.message));
       }
 
