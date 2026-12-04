@@ -41,22 +41,17 @@ function isPrimaryOwner(number) {
   return config.owner.includes(formatNumber(number));
 }
 
+
+    
 function isOwnerNumber(number) {
   const n = formatNumber(number);
   if (!n) return false;
-
-  const real = lidStore()[n] || n;
+  const real = lidStore()[n] || n; // si es un LID conocido, se usa su número real
   const owners = ownersData();
-
-  // Evitar errores cuando ownerLids no está configurado
-  const ownerLids = Array.isArray(config.ownerLids)
-    ? config.ownerLids
-    : [];
-
   return (
     config.owner.includes(real) ||
     config.owner.includes(n) ||
-    ownerLids.includes(n) ||
+    config.ownerLids.includes(n) ||
     owners.includes(real) ||
     owners.includes(n)
   );
