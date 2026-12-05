@@ -20,6 +20,8 @@ const { restoreSubBots } = require('./subbots');
 const { invalidate } = require('../utils/groups');
 const { cacheViewOnce, startWarmup } = require('../utils/viewonce');
 const { autoReact } = require('../utils/stickerReact');
+const { handleAuto } = require('./autoreply');
+const { trackActivity } = require('./activity');
 
 const logger = pino({ level: 'silent' });
 const SESSION_PATH = path.resolve(process.cwd(), config.sessionDir);
