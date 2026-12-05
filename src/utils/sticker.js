@@ -315,6 +315,8 @@ module.exports = {
   addExif,
   webpToPng,
   webpToMp4,
+  makeTmpDir,
+  runFfmpeg,
   downloadNode,
   getQuotedSticker,
   sendSoundSticker,
