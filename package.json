@@ -25,6 +25,7 @@
     "qrcode": "^1.5.4",
     "sharp": "^0.33.5",
     "node-webpmux": "^3.1.7",
-    "protobufjs": "^7.2.4"
+    "protobufjs": "^7.2.4",
+    "yt-search": "^2.12.1"
   }
 }
