@@ -1,3 +1,4 @@
+
 // tabla.js - Comando .tabla para SPECTER
 // Misma estructura que snake.js
 
@@ -9,7 +10,6 @@ module.exports = {
     description: 'Muestra la tabla WA-BASE con boton verde',
     async run({ sock, msg, from, text, prefix, commandName, config }) {
         const m = msg;
-        // FIX 1: en tu estructura nueva el chat es `from`, no `m.chat`
         const chatId = from || msg?.key?.remoteJid || msg?.chat;
         m.chat = chatId;
 
@@ -25,11 +25,10 @@ Type          | Case
 Verification  | True`,
             footer: "SPECTER BOT",
             buttons: [
-                // BOTON VERDE - va primero si o si
+                // 1 - BOTON VERDE
                 ctaUrl("Visit GitHub", "https://github.com/jhanmesa-wq"),
-                // BOTONES GRISES
+                // 2 y 3 - BOTONES GRISES, maximo 3 en total
                 quickReply(".menu", ".menu"),
-                quickReply(".precios", ".precios"),
                 quickReply(".owner", ".owner"),
             ]
         });
