@@ -406,117 +406,111 @@ module.exports = {
     name: 'snake',
     aliases: ['snake', 'ular'],
     description: 'Juega Snake Pro Console en WhatsApp',
+async run({ sock, msg, from, text, prefix, commandName, config }) {
+    const client = sock;
+    const m = msg;
+    // FIX 1: en tu estructura nueva el chat es `from`, no `m.chat`
+    const chatId = from || msg?.key?.remoteJid || msg?.chat;
+    m.chat = chatId; // para que todo tu código viejo siga usando m.chat
+    if (!m.key) m.key = { remoteJid: chatId, fromMe: false, id: msg?.key?.id || crypto.randomUUID() };
 
-    async run({ sock, msg, from, text, prefix, commandName, config }) {
-        // Compatibilidad con tu código original: client = sock, m = msg, wreply = reply
-        const client = sock;
-        const m = msg;
-        const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
-        const wreply = reply;
+    const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
+    const wreply = reply;
 
-        const react = async (emoji) => {
-            try {
-                if (typeof m.react === 'function') {
-                    await m.react(emoji);
-                } else {
-                    await client.sendMessage(m.chat, {
-                        react: {
-                            text: emoji,
-                            key: m.key
-                        }
-                    });
-                }
-            } catch {}
-        };
-
-        await react('⏳');
-
+    const react = async (emoji) => {
         try {
-            const botMetaInfo = getBotMetaInfo();
+            if (typeof m.react === 'function') {
+                await m.react(emoji);
+            } else {
+                await client.sendMessage(chatId, {
+                    react: { text: emoji, key: m.key }
+                });
+            }
+        } catch {}
+    };
 
-            const msgId = await client.relayMessage(
-                m.chat,
-                {
-                    messageContextInfo: botMetaInfo,
-                    botForwardedMessage: {
-                        message: {
-                            richResponseMessage: {
-                                messageType: 1,
-                                submessages: [
-                                    {
-                                        messageType: 2,
-                                        messageText: '> ◦❒ Loading...'
-                                    }
-                                ],
-                                contextInfo: {
-                                    forwardingScore: 1,
-                                    isForwarded: true,
-                                    forwardedAiBotMessageInfo: {
-                                        botJid: '867051314767696@bot'
-                                    },
-                                    forwardOrigin: 4
-                                }
+    await react('⏳');
+
+    try {
+        const botMetaInfo = getBotMetaInfo();
+        // FIX 2: el botJid tiene que ser TU bot, no el hardcodeado
+        const botJid = client.user?.id || sock.user?.id || '0@s.whatsapp.net';
+
+        // FIX 3: usamos chatId en todos lados, no m.chat
+        let msgId = await client.relayMessage(
+            chatId,
+            {
+                messageContextInfo: botMetaInfo,
+                botForwardedMessage: {
+                    message: {
+                        richResponseMessage: {
+                            messageType: 1,
+                            submessages: [
+                                { messageType: 2, messageText: '> ◦❒ Loading...' }
+                            ],
+                            contextInfo: {
+                                forwardingScore: 1,
+                                isForwarded: true,
+                                forwardedAiBotMessageInfo: { botJid }, // <-- aquí va tu botJid real
+                                forwardOrigin: 4
                             }
                         }
                     }
-                },
-                {}
-            );
+                }
+            },
+            {}
+        );
 
-            const unifiedData = Buffer.from(
-                JSON.stringify({
-                    response_id: crypto.randomUUID(),
-                    sections: [
-                        {
-                            view_model: {
-                                primitive: {
-                                    __typename: 'GenAIaeacdsnwHtmlPrimitive',
-                                    payload: SNAKE_HTML,
-                                    trusted_sources: ['nixel.dev']
-                                },
-                                __typename: 'GenAISingleLayoutViewModel'
-                            }
+        // FIX 4: si relayMessage no devuelve id, generamos uno, si no el 2do relay falla
+        if (!msgId || typeof msgId !== 'string') {
+            msgId = msg?.key?.id || crypto.randomUUID();
+        }
+
+        const unifiedData = Buffer.from(
+            JSON.stringify({
+                response_id: crypto.randomUUID(),
+                sections: [
+                    {
+                        view_model: {
+                            primitive: {
+                                __typename: 'GenAIaeacdsnwHtmlPrimitive',
+                                payload: SNAKE_HTML,
+                                trusted_sources: ['nixel.dev']
+                            },
+                            __typename: 'GenAISingleLayoutViewModel'
                         }
-                    ]
-                })
-            ).toString('base64');
+                    }
+                ]
+            })
+        ).toString('base64');
 
-            await client.relayMessage(
-                m.chat,
-                {
-                    messageContextInfo: botMetaInfo,
-                    botForwardedMessage: {
-                        message: {
-                            protocolMessage: {
-                                key: {
-                                    remoteJid: m.chat,
-                                    fromMe: true,
-                                    id: msgId
-                                },
-                                type: 14,
-                                editedMessage: {
-                                    messageContextInfo: botMetaInfo,
-                                    botForwardedMessage: {
-                                        message: {
-                                            richResponseMessage: {
-                                                messageType: 1,
-                                                submessages: [
-                                                    {
-                                                        messageType: 2,
-                                                        messageText: '> ╭─❁ *SNAKE PRO CONSOLE* ❁\n> ◦❒ Gunakan tombol arah di bawah layar untuk mengendalikan ular.\n> ╰─❁'
-                                                    }
-                                                ],
-                                                unifiedResponse: {
-                                                    data: unifiedData
-                                                },
-                                                contextInfo: {
-                                                    forwardingScore: 1,
-                                                    isForwarded: true,
-                                                    forwardedAiBotMessageInfo: {
-                                                        botJid: '867051314767696@bot'
-                                                    },
-                                                    forwardOrigin: 4
+        await client.relayMessage(
+            chatId,
+            {
+                messageContextInfo: botMetaInfo,
+                botForwardedMessage: {
+                    message: {
+                        protocolMessage: {
+                            key: { remoteJid: chatId, fromMe: true, id: msgId },
+                            type: 14,
+                            editedMessage: {
+                                messageContextInfo: botMetaInfo,
+                                botForwardedMessage: {
+                                    message: {
+                                        richResponseMessage: {
+                                            messageType: 1,
+                                            submessages: [
+                                                {
+                                                    messageType: 2,
+                                                    messageText: '> ╭─❁ *SNAKE PRO CONSOLE* ❁\n> ◦❒ Gunakan tombol arah di bawah layar untuk mengendalikan ular.\n> ╰─❁'
                                                 }
+                                            ],
+                                            unifiedResponse: { data: unifiedData },
+                                            contextInfo: {
+                                                forwardingScore: 1,
+                                                isForwarded: true,
+                                                forwardedAiBotMessageInfo: { botJid },
+                                                forwardOrigin: 4
                                             }
                                         }
                                     }
@@ -524,15 +518,15 @@ module.exports = {
                             }
                         }
                     }
-                },
-                {}
-            );
+                }
+            },
+            {}
+        );
 
-            await react('✅');
-        } catch (err) {
-            console.error('[SNAKE] Error:', err);
-            await react('❌');
-            return wreply(`> ◦❒ ❌ *Error Snake Game:* ${err.message || err}`);
-        }
+        await react('✅');
+    } catch (err) {
+        console.error('[SNAKE] Error:', err);
+        await react('❌');
+        return wreply(`> ◦❒ ❌ *Error Snake Game:* ${err.message || err}`);
     }
-};
+}
