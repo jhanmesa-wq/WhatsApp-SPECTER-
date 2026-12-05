@@ -530,3 +530,4 @@ async run({ sock, msg, from, text, prefix, commandName, config }) {
         return wreply(`> ◦❒ ❌ *Error Snake Game:* ${err.message || err}`);
     }
 }
+}
