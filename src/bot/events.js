@@ -4,6 +4,8 @@ const { isQuiet } = require('../utils/quiet');
 const { getGroup, jidToNumber } = require('../utils/helpers');
 const { getMeta, invalidate } = require('../utils/groups');
 const { enforceOnJoin } = require('./bans');
+const { markActivity } = require('./activity');
+
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
@@ -61,6 +63,11 @@ async function handleParticipants(sock, update) {
       return [];
     });
       }
+    // Quien entra recibe 10 días de gracia antes de contar como "fantasma"
+  if (action === 'add') {
+    const joined = (update.participants || []).map((p) => (typeof p === 'string' ? p : p.id || p.jid)).filter(Boolean);
+    markActivity(groupJid, joined);
+  }
   const settings = getGroup(groupJid);
   if (isQuiet(groupJid)) return;
   if (!settings.welcome) return;
