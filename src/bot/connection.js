@@ -239,6 +239,13 @@ async function startBot() {
 
         // Antilink y antispam
         moderate(created, msg).catch((e) => console.error('Error en moderación:', e.message));
+        // Registro de actividad (para .fantasmas)
+        try {
+          trackActivity(created, msg);
+        } catch {}
+
+        // Respuesta de audio a "hola" y IA conversacional (solo chats con .saludo on / .ia on)
+        handleAuto(created, msg).catch((e) => console.error('Error en respuestas automáticas:', e.message));
         // Expulsar con reacción (solo grupos con ".reactkick on"
         handleReaction(created, msg).catch((e) => console.error('Error en reactkick:', e.message));
         try {
