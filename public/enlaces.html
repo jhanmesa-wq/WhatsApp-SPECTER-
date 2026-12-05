@@ -1,0 +1,820 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+
+<title>SPECTER | Redes y proyectos</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --background: #111111;
+  --surface: #191919;
+  --surface-light: #222222;
+  --text: #f5f5f5;
+  --muted: #999999;
+  --border: rgba(255,255,255,.09);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* NAVEGACIÓN */
+
+.nav-menu {
+  position: fixed;
+  top: 22px;
+  right: 25px;
+  z-index: 1000;
+}
+
+.menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 19px;
+  color: white;
+  background: #222;
+  border: 1px solid #383838;
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.menu-toggle:hover {
+  background: #303030;
+}
+
+.menu-toggle span {
+  transition: transform .25s;
+}
+
+.menu-toggle[aria-expanded="true"] span {
+  transform: rotate(180deg);
+}
+
+.menu-content {
+  position: absolute;
+  right: 0;
+  top: 58px;
+  width: 215px;
+  padding: 7px;
+  background: #1c1c1c;
+  border: 1px solid #383838;
+  border-radius: 12px;
+  box-shadow: 0 15px 35px #0008;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: .25s;
+}
+
+.menu-content.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.menu-content a {
+  display: block;
+  padding: 13px;
+  color: #eee;
+  text-decoration: none;
+  font-size: 13px;
+  border-radius: 7px;
+  transition: .2s;
+}
+
+.menu-content a:hover {
+  background: #333;
+}
+
+/* CONTENEDOR */
+
+.container {
+  width: 100%;
+  max-width: 1050px;
+  padding: 105px 25px 50px;
+  margin: auto;
+}
+
+/* ENCABEZADO */
+
+.header {
+  text-align: center;
+  margin-bottom: 65px;
+}
+
+.header h1 {
+  font-size: 42px;
+  letter-spacing: 9px;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+
+.header p {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: .4px;
+}
+
+.header-line {
+  width: 45px;
+  height: 2px;
+  background: #aaa;
+  margin: 23px auto 0;
+}
+
+/* SECCIONES */
+
+.section {
+  margin-bottom: 65px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.section-heading h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.section-heading span {
+  color: #777;
+  font-size: 12px;
+}
+
+/* REDES */
+
+.social-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 17px;
+}
+
+.social-card {
+  --social-color: #555;
+
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  min-height: 112px;
+  padding: 20px;
+  color: white;
+  text-decoration: none;
+  background: linear-gradient(145deg, #252525, #181818);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  perspective: 800px;
+  transition:
+    border-color .3s,
+    background .3s,
+    transform .3s,
+    box-shadow .3s;
+}
+
+.social-card:hover {
+  border-color: var(--social-color);
+  background: linear-gradient(145deg, #303030, #1b1b1b);
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px #0005;
+}
+
+.logo-container {
+  width: 57px;
+  height: 57px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: var(--social-color);
+  box-shadow:
+    0 6px 0 var(--logo-shadow),
+    0 12px 20px #0005;
+  transform-style: preserve-3d;
+  transform: rotateX(8deg) rotateY(-12deg);
+  transition:
+    transform .35s cubic-bezier(.2,.8,.2,1),
+    box-shadow .35s;
+}
+
+.social-card:hover .logo-container {
+  transform: rotateX(-8deg) rotateY(15deg) translateZ(12px) scale(1.08);
+  box-shadow:
+    0 9px 0 var(--logo-shadow),
+    0 19px 25px #0008;
+}
+
+.logo-container img {
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #0005);
+  transform: translateZ(12px);
+}
+
+.social-info {
+  min-width: 0;
+}
+
+.social-info h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.social-info p {
+  color: #929292;
+  font-size: 11px;
+}
+
+.social-arrow {
+  margin-left: auto;
+  color: #777;
+  font-size: 18px;
+  transition: .25s;
+}
+
+.social-card:hover .social-arrow {
+  color: white;
+  transform: translateX(4px);
+}
+
+/* PROYECTOS */
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+
+.project-card {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  transition: transform .3s, border-color .3s;
+}
+
+.project-card:hover {
+  transform: translateY(-5px);
+  border-color: #555;
+}
+
+.project-image {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  background: #292929;
+}
+
+.project-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform .5s;
+}
+
+.project-card:hover .project-image img {
+  transform: scale(1.05);
+}
+
+.project-info {
+  padding: 21px;
+}
+
+.project-info h3 {
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+
+.project-info p {
+  color: #999;
+  font-size: 13px;
+  line-height: 1.7;
+  min-height: 43px;
+  margin-bottom: 18px;
+}
+
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 15px;
+  color: #fff;
+  background: #303030;
+  border: 1px solid #444;
+  border-radius: 7px;
+  text-decoration: none;
+  font-size: 12px;
+  transition: .25s;
+}
+
+.project-link:hover {
+  background: #444;
+}
+
+/* PIE DE PÁGINA */
+
+footer {
+  padding-top: 30px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+footer h3 {
+  font-size: 17px;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+
+footer p {
+  color: #777;
+  font-size: 11px;
+}
+
+/* ANIMACIÓN DE ENTRADA */
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.header,
+.section,
+footer {
+  animation: appear .6s ease both;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 750px) {
+  .social-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .container {
+    padding-top: 105px;
+  }
+}
+
+@media (max-width: 520px) {
+  .container {
+    padding: 100px 17px 35px;
+  }
+
+  .header h1 {
+    font-size: 32px;
+    letter-spacing: 6px;
+  }
+
+  .header {
+    margin-bottom: 45px;
+  }
+
+  .social-list {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .social-card {
+    min-height: 90px;
+    padding: 15px;
+  }
+
+  .projects {
+    grid-template-columns: 1fr;
+  }
+
+  .project-image {
+    height: 175px;
+  }
+
+  .section {
+    margin-bottom: 45px;
+  }
+
+  .nav-menu {
+    top: 15px;
+    right: 15px;
+  }
+}
+
+/* RESPETA PREFERENCIA DE MOVIMIENTO */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENÚ -->
+
+<nav class="nav-menu">
+
+  <button
+    class="menu-toggle"
+    id="menuToggle"
+    aria-expanded="false"
+    aria-controls="menuContent"
+  >
+    ☰ Menú <span>▼</span>
+  </button>
+
+  <div class="menu-content" id="menuContent">
+
+    <a href="index.html">⌂ Inicio</a>
+    <a href="#redes">Redes sociales</a>
+    <a href="#proyectos">Mis proyectos</a>
+
+  </div>
+
+</nav>
+
+<main class="container">
+
+  <!-- ENCABEZADO -->
+
+  <header class="header">
+
+    <h1>SPECTER</h1>
+
+    <p>Redes sociales · Tecnología · Proyectos</p>
+
+    <div class="header-line"></div>
+
+  </header>
+
+  <!-- REDES SOCIALES -->
+
+  <section class="section" id="redes">
+
+    <div class="section-heading">
+      <h2>Redes sociales</h2>
+      <span>Encuéntrame en Internet</span>
+    </div>
+
+    <div class="social-list" id="socialList"></div>
+
+  </section>
+
+  <!-- PROYECTOS -->
+
+  <section class="section" id="proyectos">
+
+    <div class="section-heading">
+      <h2>Proyectos destacados</h2>
+      <span>Mis trabajos</span>
+    </div>
+
+    <div class="projects" id="projectList"></div>
+
+  </section>
+
+  <!-- FOOTER -->
+
+  <footer>
+
+    <h3>SPECTER</h3>
+
+    <p>© 2026 SPECTER. Todos los derechos reservados.</p>
+
+  </footer>
+
+</main>
+
+<script>
+
+// ==========================================
+// CONFIGURACIÓN GENERAL
+// ==========================================
+
+const CONFIG = {
+
+  redes: [
+
+    {
+      nombre: "Instagram",
+      descripcion: "Sígueme en Instagram",
+      enlace: "https://www.instagram.com/TU_USUARIO",
+      color: "#C13584",
+      sombra: "#76204e",
+      logo: "https://cdn.simpleicons.org/instagram/FFFFFF"
+    },
+
+    {
+      nombre: "YouTube",
+      descripcion: "Visita mi canal",
+      enlace: "https://www.youtube.com/@TU_CANAL",
+      color: "#FF0000",
+      sombra: "#a60000",
+      logo: "https://cdn.simpleicons.org/youtube/FFFFFF"
+    },
+
+    {
+      nombre: "GitHub",
+      descripcion: "Mis repositorios y códigos",
+      enlace: "https://github.com/TU_USUARIO",
+      color: "#333333",
+      sombra: "#171717",
+      logo: "https://cdn.simpleicons.org/github/FFFFFF"
+    },
+
+    {
+      nombre: "WhatsApp",
+      descripcion: "Contáctame directamente",
+      enlace: "https://wa.me/51999999999",
+      color: "#25D366",
+      sombra: "#12833c",
+      logo: "https://cdn.simpleicons.org/whatsapp/FFFFFF"
+    },
+
+    {
+      nombre: "TikTok",
+      descripcion: "Encuéntrame en TikTok",
+      enlace: "https://www.tiktok.com/@TU_USUARIO",
+      color: "#111111",
+      sombra: "#050505",
+      logo: "https://cdn.simpleicons.org/tiktok/FFFFFF"
+    }
+
+  ],
+
+  proyectos: [
+
+    {
+      nombre: "SPECTER BOT",
+      descripcion: "Bot de WhatsApp con diferentes comandos, herramientas y funcionalidades.",
+      enlace: "https://TU-ENLACE.com",
+      imagen: "https://TU-IMAGEN.com/proyecto1.jpg"
+    },
+
+    {
+      nombre: "SPECTER DATA",
+      descripcion: "Plataforma web de herramientas y servicios tecnológicos.",
+      enlace: "https://TU-ENLACE.com",
+      imagen: "https://TU-IMAGEN.com/proyecto2.jpg"
+    }
+
+  ]
+
+};
+
+// ==========================================
+// MENÚ DESPLEGABLE
+// ==========================================
+
+const menuToggle = document.getElementById("menuToggle");
+const menuContent = document.getElementById("menuContent");
+
+menuToggle.addEventListener("click", () => {
+
+  const abierto = menuContent.classList.toggle("open");
+
+  menuToggle.setAttribute(
+    "aria-expanded",
+    String(abierto)
+  );
+
+});
+
+document.addEventListener("click", (e) => {
+
+  if (!e.target.closest(".nav-menu")) {
+
+    menuContent.classList.remove("open");
+
+    menuToggle.setAttribute("aria-expanded", "false");
+
+  }
+
+});
+
+menuContent.querySelectorAll("a").forEach(link => {
+
+  link.addEventListener("click", () => {
+
+    menuContent.classList.remove("open");
+    menuToggle.setAttribute("aria-expanded", "false");
+
+  });
+
+});
+
+// ==========================================
+// CREAR REDES SOCIALES
+// ==========================================
+
+const socialList = document.getElementById("socialList");
+
+CONFIG.redes.forEach(red => {
+
+  const tarjeta = document.createElement("a");
+
+  tarjeta.className = "social-card";
+  tarjeta.href = red.enlace;
+  tarjeta.target = "_blank";
+  tarjeta.rel = "noopener noreferrer";
+
+  tarjeta.style.setProperty(
+    "--social-color",
+    red.color
+  );
+
+  tarjeta.style.setProperty(
+    "--logo-shadow",
+    red.sombra
+  );
+
+  // CONTENEDOR 3D
+
+  const logoContainer = document.createElement("div");
+
+  logoContainer.className = "logo-container";
+
+  const logo = document.createElement("img");
+
+  logo.src = red.logo;
+  logo.alt = "Logo de " + red.nombre;
+  logo.loading = "lazy";
+
+  logo.onerror = () => {
+    logoContainer.textContent = red.nombre.charAt(0);
+  };
+
+  logoContainer.appendChild(logo);
+
+  // INFORMACIÓN
+
+  const info = document.createElement("div");
+
+  info.className = "social-info";
+
+  const nombre = document.createElement("h3");
+
+  nombre.textContent = red.nombre;
+
+  const descripcion = document.createElement("p");
+
+  descripcion.textContent = red.descripcion;
+
+  info.appendChild(nombre);
+  info.appendChild(descripcion);
+
+  // FLECHA
+
+  const flecha = document.createElement("span");
+
+  flecha.className = "social-arrow";
+  flecha.textContent = "→";
+
+  tarjeta.appendChild(logoContainer);
+  tarjeta.appendChild(info);
+  tarjeta.appendChild(flecha);
+
+  socialList.appendChild(tarjeta);
+
+  // INTERACCIÓN 3D CON RATÓN
+
+  tarjeta.addEventListener("pointermove", (e) => {
+
+    if (e.pointerType !== "mouse") return;
+
+    const rect = logoContainer.getBoundingClientRect();
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const rotateY = ((x / rect.width) - .5) * 25;
+    const rotateX = ((y / rect.height) - .5) * -25;
+
+    logoContainer.style.transform =
+      `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(12px) scale(1.08)`;
+
+  });
+
+  tarjeta.addEventListener("pointerleave", () => {
+
+    logoContainer.style.transform = "";
+
+  });
+
+  // RESPUESTA TÁCTIL
+
+  tarjeta.addEventListener("touchstart", () => {
+
+    logoContainer.style.transform =
+      "rotateX(-8deg) rotateY(15deg) translateZ(12px) scale(1.08)";
+
+  }, { passive: true });
+
+  tarjeta.addEventListener("touchend", () => {
+
+    logoContainer.style.transform = "";
+
+  }, { passive: true });
+
+});
+
+// ==========================================
+// CREAR PROYECTOS
+// ==========================================
+
+const projectList = document.getElementById("projectList");
+
+CONFIG.proyectos.forEach(proyecto => {
+
+  const tarjeta = document.createElement("article");
+
+  tarjeta.className = "project-card";
+
+  // IMAGEN
+
+  const imageContainer = document.createElement("div");
+
+  imageContainer.className = "project-image";
+
+  const imagen = document.createElement("img");
+
+  imagen.src = proyecto.imagen;
+  imagen.alt = proyecto.nombre;
+  imagen.loading = "lazy";
+
+  imagen.onerror = () => {
+    imageContainer.style.display = "none";
+  };
+
+  imageContainer.appendChild(imagen);
+
+  // INFORMACIÓN
+
+  const info = document.createElement("div");
+
+  info.className = "project-info";
+
+  const titulo = document.createElement("h3");
+
+  titulo.textContent = proyecto.nombre;
+
+  const descripcion = document.createElement("p");
+
+  descripcion.textContent = proyecto.descripcion;
+
+  const enlace = document.createElement("a");
+
+  enlace.className = "project-link";
+  enlace.textContent = "Ver proyecto →";
+  enlace.href = proyecto.enlace;
+  enlace.target = "_blank";
+  enlace.rel = "noopener noreferrer";
+
+  info.appendChild(titulo);
+  info.appendChild(descripcion);
+  info.appendChild(enlace);
+
+  tarjeta.appendChild(imageContainer);
+  tarjeta.appendChild(info);
+
+  projectList.appendChild(tarjeta);
+
+});
+
+</script>
+
+</body>
+</html>
