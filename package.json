@@ -13,7 +13,7 @@
     "node": "20.x"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "npm:@pontalabs/baileys@1.2.21",
+   "@whiskeysockets/baileys": "^7.0.0",
     "axios": "^1.7.2",
     "cheerio": "^1.0.0",
     "dotenv": "^16.4.5",
