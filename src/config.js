@@ -39,7 +39,7 @@ module.exports = {
   },
   ai: {
   apiKey: process.env.GEMINI_API_KEY || '',
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.5-flash-lite',
   maxTokens: 2048,
   dailyLimit: 50,
   historyTurns: 10,
