@@ -91,7 +91,7 @@ async function answer({ chat, name, text, persona, isGroup }) {
       ? `\n\nInstrucciones de estilo del administrador:\n${persona}`
       : '');
 
-  const model = cfg.model || 'gemini-2.5-flash';
+  const model = cfg.model || 'gemini-3.5-flash-lite';
 
   const url =
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
