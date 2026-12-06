@@ -38,7 +38,6 @@ function mainNumber() {
 function registry() {
   return db.get('subbots', {});
 }
-ñññ
 function hasSub(number) {
   return Boolean(bots.get(number) || registry()[number]);
 }
