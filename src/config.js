@@ -24,7 +24,14 @@ module.exports = {
     // true = si hay 2 acciones hostiles seguidas, también quita el admin a los demás admins
     demoteOthers: false,
   },
-
+  // Video del menú (se configura con .setmenuvideo <link>)
+  menuVideo: {
+    url: process.env.MENU_VIDEO_URL || '',
+    width: 320,          // ancho en píxeles (más bajo = se ve más pequeño)
+    maxSeconds: 8,       // se usan los primeros segundos del video
+    maxInputMb: 30,      // tamaño máximo del archivo original
+    waitMs: 12000,       // si tarda más en prepararse, el menú sale sin video
+  },
   // .kickall
   kickall: {
     batchSize: 5,               // personas por tanda
