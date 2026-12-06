@@ -21,8 +21,9 @@ module.exports = {
 
     if (opt !== 'on' && opt !== 'off') {
       const g = getGroup(from);
+
       return reply(
-        `🤖 *IA*\nEstado: ${g.ai ? '✅ activada' : '❌ desactivada'}\n` +
+        `🤖 *IA GEMINI*\nEstado: ${g.ai ? '✅ activada' : '❌ desactivada'}\n` +
           `Personalidad: ${g.aiPrompt ? g.aiPrompt.slice(0, 120) : '(por defecto)'}\n\n` +
           `Usa:\n${prefix}${commandName} on\n${prefix}${commandName} off\n` +
           `${prefix}iaactua <cómo debe responder>`
@@ -30,13 +31,16 @@ module.exports = {
     }
 
     if (opt === 'on' && !config.ai.apiKey) {
-      return reply('⚠️ Falta configurar ANTHROPIC_API_KEY en las variables de entorno.');
+      return reply('⚠️ Falta configurar GEMINI_API_KEY en las variables de entorno de Render.');
     }
 
     setGroup(from, { ai: opt === 'on' });
+
     if (opt === 'off') clearHistory(from);
 
-    if (opt === 'off') return reply('❌ IA *desactivada* en este chat.');
+    if (opt === 'off') {
+      return reply('❌ IA *desactivada* en este chat.');
+    }
 
     const modo =
       ctx.isGroup && config.ai.groupMode === 'mention'
@@ -44,9 +48,10 @@ module.exports = {
         : 'Responderá a los mensajes sin necesidad de comandos.';
 
     return reply(
-      `✅ IA *activada*.\n${modo}\n\n` +
+      `✅ IA *GEMINI ACTIVADA*.\n${modo}\n\n` +
         `Para cambiar su estilo: ${prefix}iaactua <instrucciones>\n\n` +
-        `ℹ️ Los mensajes del chat se envían a un servicio de IA para generar las respuestas.`
+        `🧠 Motor: Google Gemini\n` +
+        `ℹ️ Los mensajes del chat se envían a Google Gemini para generar las respuestas.`
     );
   },
 };
