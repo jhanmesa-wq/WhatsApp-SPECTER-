@@ -13,6 +13,8 @@ module.exports = {
   reactKick: {
     emojis: ['⚠️', '☠️', '👢'],
   },
+    // 'commands' = la lista desplegable trae todos los comandos | 'categories' = solo las categorías
+  menuDropdown: process.env.MENU_DROPDOWN === 'categories' ? 'categories' : 'commands',
     // Plan B: IDs LID del owner (separados por coma). Solo si el bot no logra resolverlo solo.
   ownerLids: String(process.env.OWNER_LID || '')
     .split(',')
