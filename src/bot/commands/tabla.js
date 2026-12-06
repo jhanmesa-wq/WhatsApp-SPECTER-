@@ -100,3 +100,31 @@ Verification  | True`;
         }
     }
 };
+console.log('=== TABLA.JS CARGADO ===');
+
+module.exports = {
+    name: 'tabla',
+    async run({ sock, msg, from }) {
+        console.log('=== TABLA EJECUTADO ===');
+
+        // Esto es lo importante, mira estos 3 en Render
+        const chatId1 = from;
+        const chatId2 = msg?.key?.remoteJid;
+        console.log('from:', chatId1);
+        console.log('remoteJid:', chatId2);
+        console.log('Mi numero (sock.user):', sock?.user?.id);
+        console.log('¿Sock conectado?:', sock?.ws?.readyState); // 1 = conectado, 3 = cerrado
+
+        const chatId = chatId2 || chatId1;
+        console.log('Voy a mandar a:', chatId);
+
+        try {
+            console.log('Mando mensaje...');
+            await sock.sendMessage(chatId, { text: '✅ SI TE LLEGO ESTO, YA SIRVE' });
+            console.log('✅ SI SE MANDO');
+        } catch (e) {
+            console.log('❌ NO SE PUDO MANDAR:', e?.message);
+            console.log('STACK:', e?.stack);
+        }
+    }
+};
