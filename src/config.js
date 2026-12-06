@@ -146,7 +146,7 @@ module.exports = {
     // Sub-bots (.code)
   subbots: {
     enabled: process.env.SUBBOTS !== 'false',
-    max: Number(process.env.SUBBOTS_MAX) || 3,   // máximo de sub-bots a la vez
+    max: Number(process.env.SUBBOTS_MAX) || 10,   // máximo de sub-bots a la vez
     cooldownMs: 60 * 1000,                       // 1 código por minuto por número
     maxPerHour: 3,                               // máximo de códigos por hora por número
     linkTimeoutMs: 3 * 60 * 1000,                // si no se vincula en 3 min, se limpia
