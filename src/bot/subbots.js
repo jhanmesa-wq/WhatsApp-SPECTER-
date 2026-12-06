@@ -11,7 +11,6 @@ const fs = require('fs');
 const config = require('../config');
 const db = require('../database/db');
 const { useMongoAuthState } = require('../database/mongoAuth');
-const { handleMessage } = require('./handlers');
 
 const logger = pino({ level: 'silent' });
 
@@ -39,7 +38,7 @@ function mainNumber() {
 function registry() {
   return db.get('subbots', {});
 }
-
+ñññ
 function hasSub(number) {
   return Boolean(bots.get(number) || registry()[number]);
 }
@@ -210,6 +209,7 @@ async function startSub(number, entry) {
 
     // Los sub-bots SOLO ejecutan comandos (nada de capturas, moderación ni auto reacciones)
     created.ev.on('messages.upsert', async ({ messages, type }) => {
+        const { handleMessage } = require('./handlers');
       if (type !== 'notify') return;
       for (const msg of messages) {
         try {
