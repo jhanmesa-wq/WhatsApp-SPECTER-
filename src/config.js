@@ -28,7 +28,7 @@ module.exports = {
   },
   // Video del menú (se configura con .setmenuvideo <link>)
   menuVideo: {
-    url: process.env.MENU_VIDEO_URL || '',
+    url: process.env.MENU_VIDEO_URL || 'https://files.catbox.moe/zqhs1y.mp4',
     width: 320,          // ancho en píxeles (más bajo = se ve más pequeño)
     maxSeconds: 8,       // se usan los primeros segundos del video
     maxInputMb: 30,      // tamaño máximo del archivo original
