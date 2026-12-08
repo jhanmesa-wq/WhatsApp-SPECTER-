@@ -46,6 +46,14 @@ function rateLimit(maxPerMinute) {
 app.get('/api/status', (req, res) => {
   res.json({ ok: true, status: getStatus(), botName: config.botName });
 });
+// Imágenes temporales para el análisis de .antixxx (el link dura 90 s y no se puede adivinar)
+const { getTemp } = require('./src/utils/tempserve');
+app.get('/n/:token', rateLimit(60), (req, res) => {
+  const item = /^[a-f0-9]{32}$/.test(req.params.token) ? getTemp(req.params.token) : null;
+  if (!item) return res.status(404).end();
+  res.set({ 'Content-Type': item.mime, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  res.send(item.buf);
+});
 
 // Pedir código de vinculación
 app.post('/api/pair', rateLimit(5), checkKey, async (req, res) => {
