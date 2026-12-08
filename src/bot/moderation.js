@@ -82,7 +82,8 @@ async function resumePending(sock) {
     scheduleReopen(sock, jid, Math.max(1000, at - now));
   }
 }
-  // ----- Antilink (los admins nunca se tocan) -----
+// ----- Antilink (los admins nunca se tocan) -----
+async function handleModeration(sock, msg, from, rawSender, settings, senderIsAdmin, botAdmin) {
   if (settings.antilink && !senderIsAdmin && botAdmin) {
     const text = collectText(msg.message);
     const re = config.moderation.antilinkMode === 'all' ? LINK_ANY : LINK_INVITE;
@@ -91,9 +92,12 @@ async function resumePending(sock) {
       text && (re.test(text) || (config.moderation.antilinkMode !== 'all' && re.test(text.replace(/\s+/g, ''))));
     if (hit) {
       await antilinkAction(sock, msg, from, rawSender);
-      return;
+      return true;
     }
   }
+  return false;
+}
+
 // ---------- Antilink ----------
 async function antilinkAction(sock, msg, from, rawSender) {
   try {
