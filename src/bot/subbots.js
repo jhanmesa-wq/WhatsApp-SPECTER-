@@ -381,5 +381,11 @@ async function restoreSubBots() {
     startSub(number, entry).catch((e) => console.error(`[SUBBOT ${number}] No se pudo restaurar:`, e.message));
   }
 }
-
-module.exports = { requestSubCode, removeSub, restoreSubBots, hasSub };
+// Lista para .subbots: los guardados y los que están en memoria
+function listSubBots() {
+  const out = new Map();
+  for (const n of Object.keys(registry())) out.set(n, { number: n, status: 'saved' });
+  for (const [n, e] of bots) out.set(n, { number: n, status: e.status, stopped: e.stopped });
+  return [...out.values()];
+}
+module.exports = { requestSubCode, removeSub, restoreSubBots, hasSub, listSubBots };
