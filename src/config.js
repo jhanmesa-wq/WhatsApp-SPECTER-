@@ -162,6 +162,28 @@ module.exports = {
     // true = si piden el código en un grupo, se manda por privado
     codeInPrivateWhenGroup: process.env.CODE_PRIVATE === 'true',
   },
+    // Economía (moneda: soles)
+  economy: {
+    cooldownMs: 7 * 60 * 1000,         // espera de minar, robar, crime y ruleta
+    dailyFirst: 15000,                 // bono del primer día
+    dailyNext: 10000,                  // bono de los días siguientes
+    minar: [300, 1200],
+    crime: { chance: 0.5, win: [800, 2500], lose: [400, 1200] },
+    robar: { chance: 0.45, pct: [0.10, 0.25], cap: 5000, minVictim: 500, fine: [300, 800] },
+    ruleta: { min: 100, max: 10000 },
+  },
+    // .antixxx
+  nsfw: {
+    minConfidence: Number(process.env.NSFW_MIN) || 0.65,
+    // etiquetas que cuentan como contenido adulto o violento (sin acentos y en minúsculas)
+    labels: /porn|pornograf|hentai|explicit|nud|xxx|erotic|desnud|gore|sangre|blood|violen|mutil|cadaver|corpse|decapit/i,
+    maxPerMinute: 15,                  // archivos analizados por grupo cada minuto
+    maxBytes: 5 * 1024 * 1024,         // fotos y stickers más pesados se ignoran
+    maxVideoBytes: 12 * 1024 * 1024,   // videos más pesados se ignoran
+    maxVideoSeconds: 60,               // videos más largos se ignoran
+    videoFrames: 3,                    // fotogramas que se revisan por video
+    debug: process.env.NSFW_DEBUG === 'true',
+  },
   // Límites para pedir códigos de vinculación
   pairing: {
     cooldownMs: 60 * 1000,
