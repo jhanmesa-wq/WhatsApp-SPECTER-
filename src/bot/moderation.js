@@ -1,7 +1,7 @@
 const { normalizeMessageContent } = require('@whiskeysockets/baileys');
 const config = require('../config');
 const db = require('../database/db');
-const { extractText, getSenderJid, getRawSender, ensureSenderKnown } = require('../utils/message');
+const { extractText, collectText, getSenderJid, getRawSender, ensureSenderKnown } = require('../utils/message');
 const { getGroup, isOwnerNumber, jidToNumber } = require('../utils/helpers');
 const { getMeta, isAdminOf, isBotAdmin, invalidate } = require('../utils/groups');
 
@@ -82,7 +82,18 @@ async function resumePending(sock) {
     scheduleReopen(sock, jid, Math.max(1000, at - now));
   }
 }
-
+  // ----- Antilink (los admins nunca se tocan) -----
+  if (settings.antilink && !senderIsAdmin && botAdmin) {
+    const text = collectText(msg.message);
+    const re = config.moderation.antilinkMode === 'all' ? LINK_ANY : LINK_INVITE;
+    // En modo "invitaciones" también se revisa el texto sin espacios (para "chat . whatsapp . com/…")
+    const hit =
+      text && (re.test(text) || (config.moderation.antilinkMode !== 'all' && re.test(text.replace(/\s+/g, ''))));
+    if (hit) {
+      await antilinkAction(sock, msg, from, rawSender);
+      return;
+    }
+  }
 // ---------- Antilink ----------
 async function antilinkAction(sock, msg, from, rawSender) {
   try {
