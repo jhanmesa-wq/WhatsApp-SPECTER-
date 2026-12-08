@@ -16,10 +16,22 @@ function nativeFlowId(m) {
     return '';
   }
 }
+// Los estados de grupo llegan envueltos: se desenvuelven para leer su texto
+function unwrapGroupStatus(message) {
+  let m = message;
+  for (let i = 0; i < 3 && m; i++) {
+    const inner =
+      (m.groupStatusMessageV2 && m.groupStatusMessageV2.message) ||
+      (m.groupStatusMessage && m.groupStatusMessage.message);
+    if (!inner) break;
+    m = inner;
+  }
+  return m;
+}
 
 function extractText(message) {
   if (!message) return '';
-  const m = normalizeMessageContent(message);
+  const m = normalizeMessageContent(unwrapGroupStatus(message));
   if (!m) return '';
   return (
     m.conversation ||
@@ -36,6 +48,22 @@ function extractText(message) {
     ''
   );
 }
+
+// Todo el texto donde puede esconderse un link: mensaje, pie de foto, vista previa, nombre de archivo
+function collectText(message) {
+  if (!message) return '';
+  const m = normalizeMessageContent(unwrapGroupStatus(message));
+  if (!m) return '';
+
+  const parts = [extractText(message)];
+  const ext = m.extendedTextMessage;
+  if (ext) parts.push(ext.matchedText, ext.canonicalUrl, ext.title, ext.description);
+  for (const t of ['imageMessage', 'videoMessage', 'documentMessage']) {
+    if (m[t]) parts.push(m[t].caption, m[t].fileName);
+  }
+  return parts.filter(Boolean).join('\n');
+}
+
 // Identificador "crudo" de quien envía (el que usa WhatsApp, puede ser un LID)
 function getRawSender(sock, msg) {
   const k = msg.key;
@@ -177,6 +205,8 @@ async function resolveTarget(sock, msg, text, groupJid) {
 module.exports = {
   extractText,
   getRawSender,
+  collectText,
+  unwrapGroupStatus,
   getSenderJid,
   getContext,
   jidToRealNumber,
