@@ -1,6 +1,7 @@
 const { getQuotedText } = require('../../utils/media');
 const { sendButtons, quickReply } = require('../../utils/interactive');
 const { extractVideoId, createToken } = require('../../utils/youtube');
+const { search } = require('../../utils/ytsearch');
 
 module.exports = {
   name: 'play',
@@ -11,13 +12,6 @@ module.exports = {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
     const react = (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } });
 
-    let yts;
-    try {
-      yts = require('yt-search');
-    } catch {
-      return reply('⚠️ Falta la librería "yt-search". Instálala con: npm install yt-search');
-    }
-
     const input = (text || getQuotedText(msg.message) || '').trim();
     if (!input) {
       return reply(`🎵 *YouTube*\n\nEjemplo:\n${prefix}${commandName} Andrea Bad Bunny\n${prefix}${commandName} https://youtu.be/xxxxxxxxxxx`);
@@ -27,75 +21,62 @@ module.exports = {
 
     try {
       const id = extractVideoId(input);
-      let video;
+      const results = await search(id || input);
+      const video = id ? results.find((v) => v.videoId === id) : results[0];
 
-      if (id) {
-        video = await yts({ videoId: id });
-      } else {
-        const result = await yts(input);
-        video = result && result.videos && result.videos[0];
-      }
-
-      if (!video || !video.videoId) {
+      if (!video) {
         await react('❌');
-        return reply('❌ No encontré ese video.');
+        return reply('❌ No encontré ese video. Prueba con otras palabras.');
       }
 
-      const seconds = video.seconds || (video.duration && video.duration.seconds) || 0;
+      if (!video.seconds) {
+        await react('❌');
+        return reply('❌ Ese video es una transmisión en vivo o no tiene duración.');
+      }
       const max = config.youtube.maxMinutes;
-      if (seconds > max * 60) {
+      if (video.seconds > max * 60) {
         await react('❌');
         return reply(`❌ El video dura demasiado (máximo ${max} minutos).`);
       }
 
-      const token = createToken({
-        videoId: video.videoId,
-        title: video.title,
-        number: senderNumber,
-        chat: from,
-      });
-
-      const stamp = video.timestamp || (video.duration && video.duration.timestamp) || '-';
-      const author = (video.author && video.author.name) || 'Desconocido';
-      const url = `https://www.youtube.com/watch?v=${video.videoId}`;
-      const thumb = video.thumbnail || video.image || null;
-
-      const info =
+      // Texto de la ficha (siempre sale, con los comandos escritos por si los botones no se ven)
+      const caption =
 `🎵 *${video.title}*
 
-👤 ${author}
-⏱️ ${stamp}
-👁️ ${Number(video.views || 0).toLocaleString('es')} vistas
-📅 ${video.ago || video.uploadDate || '-'}
-🔗 ${url}`;
+📺 Canal: ${video.authorName || 'Desconocido'}
+⏱️ Duración: ${video.timestamp}
+👁️ Vistas: ${video.views.toLocaleString('es-PE')}
+📅 Subido: ${video.ago || '-'}
+🔗 ${video.url}
 
-      const audioId = `${prefix}ytget ${token} audio`;
-      const videoIdCmd = `${prefix}ytget ${token} video`;
+Elige el formato (solo una vez con los botones):
+🎵 Audio: ${prefix}ytmp3 ${video.url}
+🎬 Video: ${prefix}ytmp4 ${video.url}`;
 
-      // Botones de un solo uso (si están activados)
+      try {
+        if (video.thumbnail) await sock.sendMessage(from, { image: { url: video.thumbnail }, caption }, { quoted: msg });
+        else await reply(caption);
+      } catch {
+        await reply(caption);
+      }
+
+      // Botones de un solo uso (después de la ficha). Si no se ven, la ficha ya trae los comandos.
       if (config.menuButtons) {
         try {
+          const token = createToken({ videoId: video.videoId, title: video.title, number: senderNumber, chat: from });
           await sendButtons(sock, from, {
-            text: `${info}\n\n¿Qué formato quieres? (solo puedes elegir una vez)`,
+            text: '👇 ¿Qué formato quieres? (solo puedes elegir una vez)',
             footer: config.botName,
-            imageUrl: thumb,
-            buttons: [quickReply('🎵 Audio', audioId), quickReply('🎬 Video', videoIdCmd)],
+            buttons: [
+              quickReply('🎵 Audio', `${prefix}ytget ${token} audio`),
+              quickReply('🎬 Video', `${prefix}ytget ${token} video`),
+            ],
           });
-          await react('✅');
-          return;
         } catch (err) {
-          console.error('[PLAY] No se pudieron enviar los botones, uso texto:', err.message);
+          console.error('[PLAY] Botones omitidos:', err.message);
         }
       }
 
-      // Sin botones: se manda la ficha y los comandos para elegir
-      const withCmds = `${info}\n\n¿Qué formato quieres? (solo puedes elegir una vez)\n🎵 Audio: ${audioId}\n🎬 Video: ${videoIdCmd}`;
-      try {
-        if (thumb) await sock.sendMessage(from, { image: { url: thumb }, caption: withCmds }, { quoted: msg });
-        else await reply(withCmds);
-      } catch {
-        await reply(withCmds);
-      }
       await react('✅');
     } catch (err) {
       console.error('[PLAY]', err);
