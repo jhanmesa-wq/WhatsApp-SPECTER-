@@ -273,15 +273,15 @@ async function resolveTarget(sock, msg, text, groupJid) {
   if (digits.length >= 8 && digits.length <= 15) return digits;
   return null;
 }
-
 module.exports = {
   extractText,
-  getRawSender,
   collectText,
   unwrapGroupStatus,
+  getRawSender,
   getSenderJid,
+  ensureSenderKnown,
   getContext,
   jidToRealNumber,
   resolveTarget,
-  ensureSenderKnown,
+  resolveTargetFull,
 };
