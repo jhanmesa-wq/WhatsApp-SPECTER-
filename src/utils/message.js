@@ -1,6 +1,6 @@
 const { normalizeMessageContent } = require('@whiskeysockets/baileys');
 const { jidToNumber, learnLid, resolveLid } = require('./helpers');
-const { getMeta } = require('./groups');
+const { getMeta, findParticipant } = require('./groups');
 const { proto, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
 const { runtime } = require('./helpers');
 const { reactWithSticker } = require('./stickerReact');
@@ -156,46 +156,118 @@ function getContext(message) {
   }
   return null;
 }
+const forcedAt = new Map(); // grupo -> última actualización forzada
 
-// Intenta convertir un JID (normal o LID) en un número de teléfono real
+// Intenta averiguar el número real de un JID (normal o LID). Devuelve null si no se puede.
 async function jidToRealNumber(sock, groupJid, jid) {
   if (!jid) return null;
   if (jid.endsWith('@s.whatsapp.net')) return jidToNumber(jid);
+  if (!jid.endsWith('@lid')) return jidToNumber(jid) || null;
 
-  if (jid.endsWith('@lid')) {
-    if (groupJid && groupJid.endsWith('@g.us')) {
-      try {
-        const meta = await getMeta(sock, groupJid);
-        const p = (meta.participants || []).find((x) => x.id === jid || x.lid === jid);
-        const pn = p && (p.phoneNumber || p.jid);
-        if (pn && pn.endsWith('@s.whatsapp.net')) return jidToNumber(pn);
-      } catch {}
-    }
-    try {
-      const repo = sock.signalRepository && sock.signalRepository.lidMapping;
-      if (repo && repo.getPNForLID) {
-        const pn = await repo.getPNForLID(jid);
-        if (pn) return jidToNumber(pn);
+  // 1) Ya lo aprendimos antes
+  const known = resolveLid(jid);
+  if (known) return known;
+
+  // 2) Datos del grupo (primero en caché; si no sale, una actualización forzada cada 5 minutos)
+  if (groupJid && groupJid.endsWith('@g.us')) {
+    for (const force of [false, true]) {
+      if (force) {
+        if (Date.now() - (forcedAt.get(groupJid) || 0) < 5 * 60 * 1000) break;
+        forcedAt.set(groupJid, Date.now());
       }
-    } catch {}
+      try {
+        const meta = await getMeta(sock, groupJid, force); // getMeta aprende los números de los participantes
+        const again = resolveLid(jid);
+        if (again) return again;
+
+        const p = (meta.participants || []).find((x) => x.id === jid || x.lid === jid);
+        const pn = p && [p.phoneNumber, p.jid].find((v) => v && String(v).endsWith('@s.whatsapp.net'));
+        if (pn) {
+          learnLid(jid, pn);
+          return jidToNumber(pn);
+        }
+      } catch {
+        // si falla, se prueba con lo siguiente
+      }
+    }
   }
+
+  // 3) La tabla interna de la librería (si la tiene)
+  try {
+    const repo = sock.signalRepository && sock.signalRepository.lidMapping;
+    if (repo && repo.getPNForLID) {
+      for (const v of [jid, jidToNumber(jid)]) {
+        const pn = await repo.getPNForLID(v);
+        if (pn) {
+          learnLid(jid, pn);
+          return jidToNumber(pn);
+        }
+      }
+    }
+  } catch {
+    // sin tabla interna
+  }
+
   return null;
 }
 
-// Obtiene el número objetivo: mención > mensaje respondido > número escrito
-async function resolveTarget(sock, msg, text, groupJid) {
+// Detecta a quién se refiere el comando: mención > mensaje respondido > número escrito.
+// Devuelve { number, jid, resolved }:
+//  - number:   número real si se pudo averiguar; si no, el ID oculto (sirve igual para identificar a la persona)
+//  - jid:      el identificador que el grupo reconoce (para menciones y acciones)
+//  - resolved: true si "number" es un número de teléfono real
+async function resolveTargetFull(sock, msg, text, groupJid) {
   const ctx = getContext(msg.message);
-  const jids = [];
-  if (ctx && Array.isArray(ctx.mentionedJid)) jids.push(...ctx.mentionedJid);
-  if (ctx && ctx.participant) jids.push(ctx.participant);
+  const isGroup = Boolean(groupJid && groupJid.endsWith('@g.us'));
 
-  if (jids.length) {
-    for (const jid of jids) {
-      const n = await jidToRealNumber(sock, groupJid, jid);
-      if (n) return n;
+  const candidates = [];
+  if (ctx && Array.isArray(ctx.mentionedJid)) candidates.push(...ctx.mentionedJid);
+  if (ctx && ctx.participant) candidates.push(ctx.participant);
+
+  // Sin mención ni respuesta: número escrito
+  if (!candidates.length) {
+    const digits = String(text || '').replace(/\D/g, '');
+    if (digits.length < 8 || digits.length > 15) return null;
+
+    let jid = `${digits}@s.whatsapp.net`;
+    if (isGroup) {
+      try {
+        const meta = await getMeta(sock, groupJid);
+        const p = findParticipant(meta, digits);
+        if (p) jid = p.id;
+      } catch {}
     }
-    return null; // había mención pero no se pudo obtener el número real
+    return { number: digits, jid, resolved: true };
   }
+
+  // Se ignora al propio bot, salvo que sea la única opción
+  const botNums = [sock.user && sock.user.id, sock.user && sock.user.lid].filter(Boolean).map(jidToNumber);
+  const raw = candidates.find((j) => j && !botNums.includes(jidToNumber(j))) || candidates[0];
+
+  const real = await jidToRealNumber(sock, groupJid, raw);
+  const number = real || jidToNumber(raw);
+  if (!number) return null;
+
+  let jid = raw;
+  if (isGroup) {
+    try {
+      const meta = await getMeta(sock, groupJid);
+      const p =
+        findParticipant(meta, number) ||
+        (meta.participants || []).find((x) => x.id === raw || x.lid === raw);
+      if (p) jid = p.id;
+    } catch {}
+  }
+
+  return { number, jid, resolved: Boolean(real) };
+}
+
+// Versión corta: solo el número
+async function resolveTarget(sock, msg, text, groupJid) {
+  const full = await resolveTargetFull(sock, msg, text, groupJid);
+  return full ? full.number : null;
+}
+ 
 
   const digits = String(text || '').replace(/\D/g, '');
   if (digits.length >= 8 && digits.length <= 15) return digits;
