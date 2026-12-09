@@ -1,6 +1,5 @@
 const E = require('../../utils/economy');
-const { getUser, numberToJid } = require('../../utils/helpers');
-
+const { getUser, numberToJid, canon } = require('../../utils/helpers');
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 module.exports = {
@@ -26,7 +25,8 @@ module.exports = {
     const lines = top.map((x, i) => `${MEDALS[i] || `${i + 1}.`} ${label(x.number)} — ${E.money(x.total)}`);
 
     // Si quien lo pide no está en el top 10, se muestra su posición
-    const mine = list.findIndex((x) => x.number === senderNumber);
+    const me = canon(senderNumber);
+    const mine = list.findIndex((x) => canon(x.number) === me);
     let extra = '';
     if (mine >= 10) extra = `\n\n📍 Tu posición: #${mine + 1} — ${E.money(list[mine].total)}`;
 
