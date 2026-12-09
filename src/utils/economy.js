@@ -1,23 +1,45 @@
 const db = require('../database/db');
 const config = require('../config');
+const { canon } = require('./helpers');
 
 const TZ = process.env.BOT_TIMEZONE || 'America/Lima';
 
 const store = () => db.get('economy', {});
 const save = () => db.save('economy');
-
 // Cuenta de un usuario (se crea la primera vez)
 function account(number) {
+  const key = canon(number);
   const s = store();
-  if (!s[number]) s[number] = { wallet: 0, bank: 0, lastDaily: '', dailyCount: 0, cd: {} };
-  const a = s[number];
+  if (!s[key]) s[key] = { wallet: 0, bank: 0, lastDaily: '', dailyCount: 0, cd: {} };
+  const a = s[key];
   if (!a.cd) a.cd = {};
   return a;
 }
 
 // Cuenta existente (sin crearla)
 function existing(number) {
-  return store()[number] || null;
+  const s = store();
+  return s[canon(number)] || s[String(number)] || null;
+}
+
+// Une dos cuentas cuando se descubre que eran la misma persona
+function mergeAccount(fromKey, toKey) {
+  const s = store();
+  const a = s[fromKey];
+  if (!a || fromKey === toKey) return;
+
+  const b = s[toKey];
+  if (!b) {
+    s[toKey] = a;
+  } else {
+    b.wallet = (b.wallet || 0) + (a.wallet || 0);
+    b.bank = (b.bank || 0) + (a.bank || 0);
+    b.dailyCount = Math.max(b.dailyCount || 0, a.dailyCount || 0);
+    if ((a.lastDaily || '') > (b.lastDaily || '')) b.lastDaily = a.lastDaily;
+    b.cd = { ...(a.cd || {}), ...(b.cd || {}) };
+  }
+  delete s[fromKey];
+  save();
 }
 
 const money = (n) => `S/ ${Math.round(n).toLocaleString('es-PE')}`;
@@ -70,4 +92,5 @@ module.exports = {
   timeText,
   ranking,
   parseAmount,
+  mergeAccount,
 };
