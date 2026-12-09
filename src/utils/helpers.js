@@ -36,42 +36,98 @@ function ownersData() {
   const list = db.get('owners', []);
   return Array.isArray(list) ? list : [];
 }
-
-function isPrimaryOwner(number) {
-  return config.owner.includes(formatNumber(number));
+// ---------- Equivalencias LID -> número real (se guardan en la base de datos) ----------
+function lidStore() {
+  return db.get('lids', {});
 }
 
+// Número "canónico": si es un LID conocido devuelve su número real; si no, el mismo
+function canon(n) {
+  const x = formatNumber(n);
+  return lidStore()[x] || x;
+}
 
-    
-function isOwnerNumber(number) {
+// Cuando se aprende quién es un LID, se juntan sus datos (registro, premium, owner y dinero)
+function migrateIdentity(lid, pn) {
+  try {
+    const u = usersData();
+    if (u.registered[lid]) {
+      if (!u.registered[pn]) u.registered[pn] = u.registered[lid];
+      delete u.registered[lid];
+    }
+    if (u.premium.includes(lid)) {
+      u.premium = u.premium.filter((x) => x !== lid);
+      if (!u.premium.includes(pn)) u.premium.push(pn);
+    }
+    db.save('users');
+
+    const owners = ownersData();
+    if (owners.includes(lid)) db.set('owners', [...new Set(owners.map((x) => (x === lid ? pn : x)))]);
+
+    require('./economy').mergeAccount(lid, pn);
+  } catch (err) {
+    console.error('[LID] No pude unir los datos:', err.message);
+  }
+}
+
+function learnLid(lid, pn) {
+  const l = jidToNumber(lid);
+  const p = jidToNumber(pn);
+  if (!l || !p || l === p) return;
+  const store = lidStore();
+  if (store[l] === p) return;
+  store[l] = p;
+  db.save('lids');
+  migrateIdentity(l, p);
+}
+
+function resolveLid(lidOrNumber) {
+  return lidStore()[jidToNumber(lidOrNumber)] || null;
+}
+
+// ---------- Owners ----------
+// ---------- Usuarios (premium y registrados) ----------
+function getUser(number) {
   const n = formatNumber(number);
-  if (!n) return false;
-  const real = lidStore()[n] || n; // si es un LID conocido, se usa su número real
-  const owners = ownersData();
-  return (
-    config.owner.includes(real) ||
-    config.owner.includes(n) ||
-    config.ownerLids.includes(n) ||
-    owners.includes(real) ||
-    owners.includes(n)
-  );
-}
-function listOwners() {
-  return [...new Set([...config.owner, ...ownersData()])];
+  const c = canon(n);
+  const d = usersData();
+  const reg = d.registered[n] || d.registered[c];
+  return {
+    number: n,
+    premium: d.premium.map(canon).includes(c),
+    registered: Boolean(reg),
+    name: reg ? reg.name : '',
+    age: reg ? reg.age : 0,
+    registeredAt: reg ? reg.date : null,
+  };
 }
 
-function addOwner(number) {
-  const n = formatNumber(number);
-  const list = ownersData();
-  if (!list.includes(n)) list.push(n);
-  db.set('owners', list);
+function addPremium(number) {
+  const c = canon(number);
+  const d = usersData();
+  if (!d.premium.map(canon).includes(c)) d.premium.push(c);
+  db.save('users');
 }
 
-function removeOwner(number) {
-  const n = formatNumber(number);
-  db.set('owners', ownersData().filter((x) => x !== n));
+function removePremium(number) {
+  const c = canon(number);
+  const d = usersData();
+  d.premium = d.premium.filter((x) => canon(x) !== c);
+  db.save('users');
 }
 
+function registerUser(number, name, age) {
+  const n = canon(number);
+  const d = usersData();
+  const existed = Boolean(d.registered[n]);
+  d.registered[n] = {
+    name,
+    age,
+    date: (d.registered[n] && d.registered[n].date) || new Date().toISOString(),
+  };
+  db.save('users');
+  return { existed, total: Object.keys(d.registered).length };
+}
 // ---------- Tiempo ----------
 function runtime(seconds) {
   seconds = Math.floor(seconds);
@@ -170,6 +226,7 @@ module.exports = {
   removeOwner,
   runtime,
   getUser,
+  canon,
   addPremium,
   removePremium,
   registerUser,
