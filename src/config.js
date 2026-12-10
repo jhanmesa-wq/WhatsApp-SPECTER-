@@ -16,7 +16,7 @@ module.exports = {
   {
   "backgroundUrl": "https://files.catbox.moe/08wnwl.jpg",
   "titleImageUrl": "https://files.catbox.moe/86pdlo.png"
-}
+  },
     // 'commands' = la lista desplegable trae todos los comandos | 'categories' = solo las categorías
   menuDropdown: process.env.MENU_DROPDOWN === 'categories' ? 'categories' : 'commands',
     // Plan B: IDs LID del owner (separados por coma). Solo si el bot no logra resolverlo solo.
