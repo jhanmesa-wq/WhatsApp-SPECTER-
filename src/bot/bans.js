@@ -106,25 +106,14 @@ async function banUser(sock, groupJid, number, { durationMs = null, by = '', rea
   return { entry, wasInGroup: Boolean(participant) };
 }
 
-function unbanUser(groupJid, number) {
-  const bans = groupBans(groupJid);
-  const existed = Boolean(bans[number]);
-  delete bans[number];
-  db.save('bans');
-  return existed;
-}
-
-function isBanned(groupJid, number) {
-  return Boolean(groupBans(groupJid)[number]);
-}
 
 // ---------- Volver a agregar cuando termina el ban temporal ----------
 async function reAdd(sock, groupJid, number) {
   const bans = groupBans(groupJid);
-  delete bans[number]; // se borra antes para que el evento de "entró" no lo vuelva a expulsar
+    delete bans[keyIn(bans, number)]; // se borra antes para que el evento de "entró" no lo vuelva a expulsar
   db.save('bans');
 
-  const jid = numberToJid(number);
+  const jid = numberToJid(canon(number));
   let status = 'error';
 
   try {
@@ -218,34 +207,52 @@ async function enforceOnJoin(sock, groupJid, participants) {
 }
 
 // ---------- Advertencias ----------
+function unbanUser(groupJid, number) {
+  const bans = groupBans(groupJid);
+  const key = keyIn(bans, number);
+  const existed = Boolean(bans[key]);
+  delete bans[key];
+  db.save('bans');
+  return existed;
+}
+
+function isBanned(groupJid, number) {
+  const bans = groupBans(groupJid);
+  return Boolean(bans[keyIn(bans, number)]);
+}
+
 function getWarns(groupJid, number) {
-  const e = groupWarns(groupJid)[number];
+  const w = groupWarns(groupJid);
+  const e = w[keyIn(w, number)];
   return e ? e.count : 0;
 }
 
 function addWarn(groupJid, number, by, reason) {
   const w = groupWarns(groupJid);
-  const e = w[number] || { count: 0, history: [] };
+  const key = keyIn(w, number);
+  const e = w[key] || { count: 0, history: [] };
   e.count += 1;
   e.history.push({ date: new Date().toISOString(), by, reason });
   if (e.history.length > 20) e.history = e.history.slice(-20);
-  w[number] = e;
+  w[key] = e;
   db.save('warns');
   return e.count;
 }
 
 function removeWarn(groupJid, number, all = false) {
   const w = groupWarns(groupJid);
-  const e = w[number];
+  const key = keyIn(w, number);
+  const e = w[key];
   if (!e || !e.count) return 0;
   e.count = all ? 0 : e.count - 1;
-  if (e.count <= 0) delete w[number];
+  if (e.count <= 0) delete w[key];
   db.save('warns');
   return e.count > 0 ? e.count : 0;
 }
 
 function clearWarns(groupJid, number) {
-  delete groupWarns(groupJid)[number];
+  const w = groupWarns(groupJid);
+  delete w[keyIn(w, number)];
   db.save('warns');
 }
 
