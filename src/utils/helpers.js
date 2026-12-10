@@ -242,7 +242,6 @@ module.exports = {
   isOwnerNumber,
   learnLid,
   resolveLid,
-  listOwners,
   addOwner,
   removeOwner,
   runtime,
