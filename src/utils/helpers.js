@@ -84,8 +84,29 @@ function learnLid(lid, pn) {
 function resolveLid(lidOrNumber) {
   return lidStore()[jidToNumber(lidOrNumber)] || null;
 }
-
 // ---------- Owners ----------
+function isPrimaryOwner(number) {
+  return config.owner.map(canon).includes(canon(number));
+}
+
+function isOwnerNumber(number) {
+  const n = formatNumber(number);
+  if (!n) return false;
+  const all = [...config.owner, ...(config.ownerLids || []), ...ownersData()].map(canon);
+  return all.includes(canon(n));
+}
+
+function addOwner(number) {
+  const n = canon(number);
+  const list = ownersData();
+  if (!list.map(canon).includes(n)) list.push(n);
+  db.set('owners', list);
+}
+
+function removeOwner(number) {
+  const c = canon(number);
+  db.set('owners', ownersData().filter((x) => canon(x) !== c));
+}
 // ---------- Usuarios (premium y registrados) ----------
 function getUser(number) {
   const n = formatNumber(number);
@@ -227,6 +248,7 @@ module.exports = {
   runtime,
   getUser,
   canon,
+  migrateIdentity,
   addPremium,
   removePremium,
   registerUser,
