@@ -41,7 +41,9 @@ function rateLimit(maxPerMinute) {
     next();
   };
 }
-
+app.get('/api/visual', (req, res) => {
+  res.json(config.visual);
+});
 // Estado del bot
 app.get('/api/status', (req, res) => {
   res.json({ ok: true, status: getStatus(), botName: config.botName });
