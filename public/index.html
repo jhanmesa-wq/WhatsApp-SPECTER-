@@ -513,35 +513,30 @@
       Si no existen estos valores, se usan imágenes
       predeterminadas.
     */
+async function cargarConfiguracionVisual() {
+  try {
+    const r = await fetch('/api/visual');
 
-    async function cargarConfiguracionVisual() {
-      try {
-        const r = await fetch('/config.json', {
-          cache: 'no-store'
-        });
+    if (!r.ok) return;
 
-        if (!r.ok) return;
+    const config = await r.json();
 
-        const config = await r.json();
-
-        if (config.backgroundUrl) {
-          document.body.style.setProperty(
-            '--bg-image',
-            `url("${config.backgroundUrl}")`
-          );
-        }
-
-        if (config.titleImageUrl) {
-          const img = $('brandImage');
-          img.src = config.titleImageUrl;
-          img.style.display = 'block';
-        }
-
-      } catch (error) {
-        console.warn('No se pudo cargar la configuración visual:', error);
-      }
+    if (config.backgroundUrl) {
+      document.body.style.setProperty(
+        '--bg-image',
+        `url("${config.backgroundUrl}")`
+      );
     }
 
+    if (config.titleImageUrl) {
+      const img = $('brandImage');
+      img.src = config.titleImageUrl;
+      img.style.display = 'block';
+    }
+  } catch (error) {
+    console.warn('Error cargando imágenes:', error);
+  }
+}
     cargarConfiguracionVisual();
 
     // MENÚ DESPLEGABLE
