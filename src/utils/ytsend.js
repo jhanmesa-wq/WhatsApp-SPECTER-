@@ -1,5 +1,10 @@
+const fs = require('fs');
+const path = require('path');
 const { search } = require('./ytsearch');
 const { extractVideoId, getDownload } = require('./youtube');
+const vidssave = require('./vidssave');
+const { downloadToFile } = require('./safeFetch');
+const { makeTmpDir } = require('./sticker');
 
 // Datos de un video a partir de un link o ID de 11 caracteres
 async function resolveVideo(input) {
@@ -19,24 +24,68 @@ function checkLength(video, config) {
   if (video.seconds > max * 60) throw new Error(`El video dura demasiado (máximo ${max} minutos).`);
 }
 
-async function sendYoutube(sock, from, msg, video, kind, config) {
-  const format = kind === 'audio' ? 'mp3' : config.youtube.videoQuality;
-  const result = await getDownload(video.videoId, format);
-  const safeName = String(video.title || 'youtube').replace(/[^\w.\- ]/g, '').trim().slice(0, 80) || 'youtube';
+// Proveedores de descarga, en orden. Cada uno devuelve el link y las cabeceras que exige.
+function providers(video, kind, config) {
+  const maxBytes = (config.youtube.maxFileMb || 64) * 1024 * 1024;
+  const quality = Number(config.youtube.videoQuality) || 360;
+  const watchUrl = video.url || `https://www.youtube.com/watch?v=${video.videoId}`;
 
-  if (kind === 'audio') {
-    await sock.sendMessage(
-      from,
-      { audio: { url: result.url }, mimetype: 'audio/mpeg', fileName: `${safeName}.mp3` },
-      { quoted: msg }
-    );
-  } else {
-    await sock.sendMessage(
-      from,
-      { video: { url: result.url }, mimetype: 'video/mp4', caption: `🎬 ${video.title}` },
-      { quoted: msg }
-    );
+  return [
+    {
+      name: 'VidsSave',
+      async get() {
+        const r = await vidssave.getLink(watchUrl, kind, quality, maxBytes);
+        return { url: r.url, headers: vidssave.DOWNLOAD_HEADERS };
+      },
+    },
+    {
+      name: 'SaveNow',
+      async get() {
+        const r = await getDownload(video.videoId, kind === 'audio' ? 'mp3' : String(quality));
+        return { url: r.url, headers: { Referer: 'https://en.loader.to/' } };
+      },
+    },
+  ];
+}
+
+// Descarga el archivo (con las cabeceras correctas) y lo envía. Prueba un proveedor tras otro.
+async function sendYoutube(sock, from, msg, video, kind, config) {
+  const maxBytes = (config.youtube.maxFileMb || 64) * 1024 * 1024;
+  const safeName = String(video.title || 'youtube').replace(/[^\w.\- ]/g, '').trim().slice(0, 80) || 'youtube';
+  const errors = [];
+
+  for (const provider of providers(video, kind, config)) {
+    const dir = makeTmpDir();
+    const file = path.join(dir, kind === 'audio' ? 'audio.mp3' : 'video.mp4');
+
+    try {
+      const link = await provider.get();
+      await downloadToFile(link.url, file, { maxBytes, headers: link.headers });
+
+      // Se envía desde el disco: el archivo ya está en el servidor, sin depender de que WhatsApp pueda bajar el link
+      if (kind === 'audio') {
+        await sock.sendMessage(
+          from,
+          { audio: { url: file }, mimetype: 'audio/mpeg', fileName: `${safeName}.mp3` },
+          { quoted: msg }
+        );
+      } else {
+        await sock.sendMessage(
+          from,
+          { video: { url: file }, mimetype: 'video/mp4', caption: `🎬 ${video.title}` },
+          { quoted: msg }
+        );
+      }
+      return provider.name;
+    } catch (err) {
+      console.error(`[YT] ${provider.name} falló:`, err.message);
+      errors.push(`${provider.name}: ${err.message}`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
+
+  throw new Error(`No se pudo descargar.\n${errors.join('\n')}`);
 }
 
 module.exports = { resolveVideo, checkLength, sendYoutube };
