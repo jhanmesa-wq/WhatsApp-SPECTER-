@@ -13,9 +13,9 @@ module.exports = {
   reactKick: {
     emojis: ['⚠️', '☠️', '👢'],
   },
-  {
-  "backgroundUrl": "https://files.catbox.moe/08wnwl.jpg",
-  "titleImageUrl": "https://files.catbox.moe/86pdlo.png"
+  visual: {
+    backgroundUrl: 'https://files.catbox.moe/08wnwl.jpg',
+    titleImageUrl: 'https://files.catbox.moe/86pdlo.png',
   },
     // 'commands' = la lista desplegable trae todos los comandos | 'categories' = solo las categorías
   menuDropdown: process.env.MENU_DROPDOWN === 'categories' ? 'categories' : 'commands',
