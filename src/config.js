@@ -67,10 +67,11 @@ module.exports = {
   },
 
   // .play / YouTube
-  youtube: {
+  youtube: 
     apiKey: process.env.YT_API_KEY || 'dfcb6d76f2f6a9894gjkege8a4ab232222',
     maxMinutes: 20,
     videoQuality: '360',
+    maxFileMb: 64,
     tokenTtlMs: 10 * 60 * 1000,
   },
 
