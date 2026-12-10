@@ -268,11 +268,6 @@ async function resolveTarget(sock, msg, text, groupJid) {
   return full ? full.number : null;
 }
  
-
-  const digits = String(text || '').replace(/\D/g, '');
-  if (digits.length >= 8 && digits.length <= 15) return digits;
-  return null;
-
 module.exports = {
   extractText,
   collectText,
