@@ -1,13 +1,13 @@
 const E = require('../../utils/economy');
-const { getUser, numberToJid } = require('../../utils/helpers');
-const { resolveTarget, getContext } = require('../../utils/message');
+const { getUser, jidToNumber, canon } = require('../../utils/helpers');
+const { resolveTargetFull, getContext } = require('../../utils/message');
 
 module.exports = {
   name: 'perfil',
   aliases: ['profile', 'yo', 'me'],
   description: 'Muestra tu perfil o el de otra persona: perfil @usuario',
 
-  async run({ sock, msg, from, isGroup, text, senderNumber, isOwner, config }) {
+  async run({ sock, msg, from, isGroup, text, sender, rawSender, senderNumber, isOwner, config }) {
     const reply = (t, mentions) =>
       sock.sendMessage(from, { text: t, ...(mentions ? { mentions } : {}) }, { quoted: msg });
 
@@ -18,20 +18,27 @@ module.exports = {
     );
 
     let number = senderNumber;
+    let jid = rawSender || sender;
+    let resolved = String(sender || '').endsWith('@s.whatsapp.net');
+
     if (wantsOther) {
-      number = await resolveTarget(sock, msg, text, from);
-      if (!number) return reply('❌ No pude identificar a esa persona. Escribe su número completo.');
+      const full = await resolveTargetFull(sock, msg, text, from);
+      if (!full) return reply('❌ No pude identificar a esa persona. Menciónala, responde a su mensaje o escribe su número completo.');
+      number = full.number;
+      jid = full.jid;
+      resolved = full.resolved;
     }
 
     const user = getUser(number);
     const acc = E.existing(number) || { wallet: 0, bank: 0, dailyCount: 0 };
     const total = acc.wallet + acc.bank;
 
-    const pos = E.ranking().findIndex((x) => x.number === number);
-    const rank = config.owner.includes(number) || (number === senderNumber && isOwner)
-      ? '👑 Owner'
-      : user.premium
-        ? '💎 Premium'
+    const me = canon(number);
+    const pos = E.ranking().findIndex((x) => canon(x.number) === me);
+    const rank = user.premium
+      ? '💎 Premium'
+      : require('../../utils/helpers').isOwnerNumber(number) || (!wantsOther && isOwner)
+        ? '👑 Owner'
         : '👤 Usuario';
 
     const since = user.registeredAt
@@ -51,12 +58,15 @@ module.exports = {
       } catch {}
     }
 
+    const tag = jidToNumber(jid);
+
     const caption =
 `👤 *PERFIL*
 
 📝 Nombre: ${user.registered ? user.name : 'Sin registrar'}
 🎂 Edad: ${user.registered ? user.age + ' años' : '-'}
-📱 Número: @${number}
+👤 Usuario: @${tag}
+📱 Número: ${resolved ? '+' + number : 'oculto por WhatsApp'}
 🏅 Rango: ${rank}
 📅 Registrado: ${since}${warns}
 
@@ -67,17 +77,18 @@ module.exports = {
 🏆 Posición: ${pos >= 0 ? '#' + (pos + 1) : 'sin ranking'}
 🎁 Bonos diarios: ${acc.dailyCount || 0}`;
 
-    const jid = numberToJid(number);
-
     // Con su foto de perfil si la tiene visible; si no, solo texto
-    try {
-      const url = await sock.profilePictureUrl(jid, 'image');
-      if (url) {
-        await sock.sendMessage(from, { image: { url }, caption, mentions: [jid] }, { quoted: msg });
-        return;
+    const tries = [jid, resolved ? `${number}@s.whatsapp.net` : null, sender].filter(Boolean);
+    for (const j of [...new Set(tries)]) {
+      try {
+        const url = await sock.profilePictureUrl(j, 'image');
+        if (url) {
+          await sock.sendMessage(from, { image: { url }, caption, mentions: [jid] }, { quoted: msg });
+          return;
+        }
+      } catch {
+        // foto privada o sin foto: se prueba con el siguiente identificador
       }
-    } catch {
-      // foto privada o sin foto
     }
 
     return reply(caption, [jid]);
