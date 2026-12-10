@@ -1,4 +1,5 @@
-const { getDownload, takeToken, releaseToken } = require('../../utils/youtube');
+const { takeToken, releaseToken } = require('../../utils/youtube');
+const { sendYoutube } = require('../../utils/ytsend');
 
 module.exports = {
   name: 'ytget',
@@ -26,29 +27,24 @@ module.exports = {
     // En segundo plano para no bloquear la cola de comandos
     (async () => {
       try {
-        const format = kind === 'audio' ? 'mp3' : config.youtube.videoQuality;
-        const result = await getDownload(entry.videoId, format);
-        const safeName = String(entry.title || 'youtube').replace(/[^\w.\- ]/g, '').trim().slice(0, 80) || 'youtube';
-
-        if (kind === 'audio') {
-          await sock.sendMessage(
-            from,
-            { audio: { url: result.url }, mimetype: 'audio/mpeg', fileName: `${safeName}.mp3` },
-            { quoted: msg }
-          );
-        } else {
-          await sock.sendMessage(
-            from,
-            { video: { url: result.url }, mimetype: 'video/mp4', caption: `🎬 ${entry.title}` },
-            { quoted: msg }
-          );
-        }
+        await sendYoutube(
+          sock,
+          from,
+          msg,
+          {
+            videoId: entry.videoId,
+            title: entry.title,
+            url: `https://www.youtube.com/watch?v=${entry.videoId}`,
+          },
+          kind,
+          config
+        );
         await react('✅');
       } catch (err) {
         console.error('[YTGET]', err);
         releaseToken(token); // falló: se devuelve el uso para poder reintentar
         await react('❌');
-        await reply(`⚠️ No se pudo descargar:\n${err.message || err}\n\nPuedes volver a tocar el botón.`);
+        await reply(`⚠️ ${err.message || err}\n\nPuedes volver a tocar el botón.`);
       }
     })();
   },
