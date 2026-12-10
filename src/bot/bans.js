@@ -1,5 +1,5 @@
 const db = require('../database/db');
-const { numberToJid, jidToNumber, isOwnerNumber } = require('../utils/helpers');
+const { numberToJid, jidToNumber, isOwnerNumber, canon } = require('../utils/helpers');
 const { getMeta, invalidate, findParticipant, isAdminOf, participantNumbers } = require('../utils/groups');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -218,6 +218,7 @@ function unbanUser(groupJid, number) {
 
 function isBanned(groupJid, number) {
   const bans = groupBans(groupJid);
+  bans[keyIn(bans, number)] = entry;
   return Boolean(bans[keyIn(bans, number)]);
 }
 
