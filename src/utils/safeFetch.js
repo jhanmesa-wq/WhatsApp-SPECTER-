@@ -132,4 +132,4 @@ async function downloadToFile(raw, dest, { maxBytes = 64 * 1024 * 1024, timeoutM
 
   throw new Error('demasiadas redirecciones');
 }
-module.exports = { assertPublicUrl, fetchBuffer };
+module.exports = { assertPublicUrl, fetchBuffer, downloadToFile };
