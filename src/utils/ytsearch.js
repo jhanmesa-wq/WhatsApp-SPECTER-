@@ -69,7 +69,7 @@ function fromRenderer(r) {
   };
 }
 
-async function search(query) {
+async function searchApi(query) {
   const res = await fetch(`https://www.youtube.com/youtubei/v1/search?key=${INNER_KEY}`, {
     method: 'POST',
     headers: {
@@ -94,5 +94,37 @@ async function search(query) {
   collect(data.contents, renderers);
   return renderers.map(fromRenderer).filter(Boolean);
 }
+// Plan B: la página de resultados (a veces la API interna da 403 desde servidores)
+async function searchPage(query) {
+  const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=en`, {
+    headers: { 'user-agent': INNER_UA, 'accept-language': 'en-US,en;q=0.9', cookie: 'CONSENT=YES+1' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`La búsqueda de YouTube falló (HTTP ${res.status}).`);
 
+  const html = await res.text();
+  const m = html.match(/var ytInitialData\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
+  if (!m) throw new Error('YouTube no devolvió resultados legibles.');
+
+  let data;
+  try {
+    data = JSON.parse(m[1]);
+  } catch {
+    throw new Error('YouTube devolvió resultados con un formato desconocido.');
+  }
+
+  const renderers = [];
+  collect(data.contents, renderers);
+  return renderers.map(fromRenderer).filter(Boolean);
+}
+
+async function search(query) {
+  try {
+    const list = await searchApi(query);
+    if (list.length) return list;
+  } catch (err) {
+    console.error('[YTSEARCH] La API interna falló:', err.message);
+  }
+  return searchPage(query);
+}
 module.exports = { search, parseDuration, parseViews };
