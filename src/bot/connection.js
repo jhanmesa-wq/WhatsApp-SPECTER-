@@ -22,6 +22,7 @@ const { cacheViewOnce, startWarmup } = require('../utils/viewonce');
 const { autoReact } = require('../utils/stickerReact');
 const { handleAuto } = require('./autoreply');
 const { trackActivity } = require('./activity');
+const { startMaletin } = require('./maletin');
 
 const logger = pino({ level: 'silent' });
 const SESSION_PATH = path.resolve(process.cwd(), config.sessionDir);
@@ -165,6 +166,8 @@ async function startBot() {
         resumePending(created).catch(() => {});
         resumeBans(created).catch((e) => console.error('Error retomando bans:', e.message));
         restoreSubBots().catch((e) => console.error('Error restaurando sub-bots:', e.message));
+        // Maletines con dinero cada ~20 minutos (una sola vez por ejecución)
+        startMaletin();
       }
 
       if (connection === 'close') {
