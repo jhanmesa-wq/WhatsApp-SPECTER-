@@ -103,9 +103,16 @@ async function downloadToFile(raw, dest, { maxBytes = 64 * 1024 * 1024, timeoutM
       url = new URL(loc, u).toString();
       continue;
     }
-
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const body = JSON.parse((await res.text()).slice(0, 2000));
+        detail = body.message || body.error || '';
+      } catch {
+        // la respuesta no era JSON
+      }
+      throw new Error(`HTTP ${res.status}${detail ? ' – ' + String(detail).slice(0, 220) : ''}`);
+    }
     const type = res.headers.get('content-type') || '';
     // Una página web o un JSON no es un audio ni un video
     if (/text\/html|application\/json/i.test(type)) throw new Error('el servidor devolvió una página en vez del archivo');
