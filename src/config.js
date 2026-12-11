@@ -65,9 +65,8 @@ module.exports = {
     chatCooldownMs: 20 * 1000,
     userCooldownMs: 60 * 1000,
   },
-
   // .play / YouTube
-  youtube: 
+  youtube: {
     apiKey: process.env.YT_API_KEY || 'dfcb6d76f2f6a9894gjkege8a4ab232222',
     maxMinutes: 20,
     videoQuality: '360',
