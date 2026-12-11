@@ -87,6 +87,50 @@ const CATEGORIES = [
 // ==========================================
 // UTILIDADES
 // ==========================================
+// ==========================================
+// ESTILO DEL TEXTO
+// ==========================================
+
+const LEGEND = '👑 ᴏᴡɴᴇʀ  💎 ᴘʀᴇᴍɪᴜᴍ  👥 ɢʀᴜᴘᴏs  🛡️ ᴀᴅᴍɪɴs';
+
+const SC = {
+  a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ғ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ',
+  k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ',
+  u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
+};
+
+// "Usuario" -> "ᴜsᴜᴀʀɪᴏ" (sin acentos; los emojis se quedan igual)
+function smallCaps(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[a-z]/g, (ch) => SC[ch]);
+}
+
+// Descripciones cortas que se ven debajo de cada comando.
+// "{p}" se cambia por el prefijo que use la persona.
+// Para cualquier otro comando puedes agregar una línea aquí, o poner
+// `short: '...'` dentro del propio archivo del comando.
+const SHORT = {
+  menu: 'Menú de comandos',
+  ping: 'Velocidad del bot',
+  register: '{p}register nombre.edad',
+  myid: 'Tu ID y si eres owner',
+  owner: 'Contacto del dueño',
+  code: 'Vincular tu sub-bot',
+  delcode: 'Borra tu sub-bot',
+};
+
+function shortDesc(c, prefix) {
+  let d = SHORT[c.name] || c.short;
+  if (!d) {
+    // Si no hay una corta, se usa la descripción hasta el primer ":" o "("
+    d = String(c.description || 'Sin descripción');
+    d = d.split(/[:(]/)[0].trim() || d;
+  }
+  return clip(d.replace(/\{p\}/g, prefix), 40);
+}
 
 const clip = (s, n) =>
   String(s).length > n
@@ -266,16 +310,16 @@ function buildOverview(groups, prefix) {
     })
     .join('\n\n');
 }
-
 function footer(prefix) {
   return (
-`👑 owner  💎 premium  👥 grupos  🛡️ admins
+`${LEGEND}
 
-💡 Ver una categoría: *${prefix}menu <nombre>*
-   Ejemplo: ${prefix}menu descargas · ${prefix}menu grupos
+💡 Ver una categoría con detalles: *${prefix}menu <nombre>*
+   Ejemplo: ${prefix}menu descargas  ·  ${prefix}menu grupos
 📖 Todo con descripciones: *${prefix}menu todo*`
   );
 }
+
 
 // ==========================================
 // ENVIAR MENÚ CON IMAGEN Y BOTONES
