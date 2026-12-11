@@ -4,7 +4,12 @@ const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 
 module.exports = {
   botName: process.env.BOT_NAME || 'SPECTER',
-
+  // API propia de descargas de YouTube (servicio aparte en Render)
+  ytdl: {
+    url: String(process.env.YTDL_API_URL || '').replace(/\/+$/, ''),
+    key: process.env.YTDL_API_KEY || '',
+    timeoutMs: 200 * 1000,
+  },
   // Prefijos aceptados
   prefix: ['.', '*', '/', '!', '#', ',', "'", ';', ':', '+'],
   // ID del canal donde .canals publica (termina en @newsletter)
