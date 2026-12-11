@@ -1,22 +1,39 @@
 
-const {
-  proto,
-  generateWAMessageFromContent,
-  prepareWAMessageMedia
-} = require('@whiskeysockets/baileys');
-
+const { proto, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
 const { runtime } = require('../../utils/helpers');
-const { reactWithSticker } = require('../../utils/stickerReact');
-const { getMenuVideo } = require('../../utils/menuVideo');
 
 // Comandos internos que no se muestran
 const HIDDEN = ['ytget'];
 
-// Zona horaria
+// Zona horaria de la fecha del menú (cámbiala con BOT_TIMEZONE, por ejemplo America/Mexico_City)
 const TIMEZONE = process.env.BOT_TIMEZONE || 'America/Lima';
 
 // ==========================================
+// ESTILO DEL TEXTO
+// ==========================================
+
+const LEGEND = '👑 ᴏᴡɴᴇʀ  💎 ᴘʀᴇᴍɪᴜᴍ  👥 ɢʀᴜᴘᴏs  🛡️ ᴀᴅᴍɪɴs';
+
+const SC = {
+  a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ғ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ',
+  k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ',
+  u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
+};
+
+// "Usuario" -> "ᴜsᴜᴀʀɪᴏ" (sin acentos; los emojis se quedan igual)
+function smallCaps(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[a-z]/g, (ch) => SC[ch]);
+}
+
+// ==========================================
 // CATEGORÍAS DEL MENÚ
+//  - key:  palabra que se manda al tocar la fila (".menu descargas")
+//  - desc: descripción que se ve debajo del nombre
+// Los comandos que no estén aquí aparecen solos en "📦 Otros".
 // ==========================================
 
 const CATEGORIES = [
@@ -24,13 +41,13 @@ const CATEGORIES = [
     key: 'usuario',
     title: '👤 Usuario',
     desc: 'Tu perfil, registro y sub-bot',
-    commands: ['menu', 'ping', 'owner', 'register', 'myid', 'code', 'delcode'],
+    commands: ['menu', 'ping', 'register', 'myid', 'owner', 'perfil', 'bots', 'subbots', 'code', 'delcode'],
   },
   {
     key: 'descargas',
     title: '📥 Descargas',
     desc: 'Videos, música y archivos de internet',
-    commands: ['tiktok', 'mediafire', 'gdrive', 'facebook', 'spotify', 'play', 'githup'],
+    commands: ['tiktok', 'mediafire', 'gdrive', 'facebook', 'spotify', 'play', 'ytmp3', 'ytmp4', 'githup'],
   },
   {
     key: 'creacion',
@@ -57,19 +74,19 @@ const CATEGORIES = [
     commands: ['ia', 'iaactua', 'saludo'],
   },
   {
-    key: 'juegos',
-    title: '🎮 Juegos',
-    desc: 'Diviértete un rato',
-    commands: ['serpiente'],
+    key: 'economia',
+    title: '💰 Economía y juegos',
+    desc: 'Soles, banco, minería y juegos',
+    commands: ['dayli', 'agarrar', 'depositar', 'retirar', 'minar', 'robar', 'crime', 'ruleta', 'top', 'serpiente'],
   },
   {
     key: 'grupos',
     title: '🛡️ Grupos (admins)',
     desc: 'Moderación y control del grupo',
     commands: [
-      'open', 'close', 'kick', 'ban', 'unban', 'war', 'unwar',
-      'antilink', 'antispam', 'antixxx', 'welcome', 'tema',
-      'reactkick', 'kickall', 'tagall', 'tag', 'fantasmas',
+      'open', 'close', 'kick', 'promote', 'demote', 'ban', 'unban', 'war', 'unwar',
+      'antilink', 'antispam', 'antixxx', 'welcome', 'tema', 'reactkick', 'kickall',
+      'tagall', 'tag', 'fantasmas', 'maletin',
     ],
   },
   {
@@ -79,64 +96,124 @@ const CATEGORIES = [
     ownerOnly: true,
     commands: [
       'addowner', 'delowner', 'addprem', 'delprem', 'estado', 'rstc',
-      'canals', 'tv2', 'antikudeta', 'setsaludo', 'setmenuvideo',
+      'canals', 'tv2', 'antikudeta', 'setsaludo', 'setmenuvideo', 'quien', 'ytdiag',
     ],
   },
 ];
 
 // ==========================================
-// UTILIDADES
+// DESCRIPCIONES CORTAS Y ALIAS QUE SE MUESTRAN
+//  - "{p}" se cambia por el prefijo que use la persona.
+//  - Si un comando no está aquí, se usa su descripción acortada y sus 2 primeros alias.
 // ==========================================
-// ==========================================
-// ESTILO DEL TEXTO
-// ==========================================
 
-const LEGEND = '👑 ᴏᴡɴᴇʀ  💎 ᴘʀᴇᴍɪᴜᴍ  👥 ɢʀᴜᴘᴏs  🛡️ ᴀᴅᴍɪɴs';
-
-const SC = {
-  a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ғ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ',
-  k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ',
-  u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
-};
-
-// "Usuario" -> "ᴜsᴜᴀʀɪᴏ" (sin acentos; los emojis se quedan igual)
-function smallCaps(s) {
-  return String(s)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[a-z]/g, (ch) => SC[ch]);
-}
-
-// Descripciones cortas que se ven debajo de cada comando.
-// "{p}" se cambia por el prefijo que use la persona.
-// Para cualquier otro comando puedes agregar una línea aquí, o poner
-// `short: '...'` dentro del propio archivo del comando.
 const SHORT = {
-  menu: 'Menú de comandos',
+  menu: 'Menú con imagen',
   ping: 'Velocidad del bot',
-  register: '{p}register nombre.edad',
+  register: '{p}register nom.edad',
   myid: 'Tu ID y si eres owner',
   owner: 'Contacto del dueño',
+  perfil: 'Tu perfil y economía',
+  bots: 'Bot principal y estado',
+  subbots: 'Sub-bots conectados',
   code: 'Vincular tu sub-bot',
   delcode: 'Borra tu sub-bot',
+
+  tiktok: 'Videos y música de TikTok',
+  mediafire: 'Archivos de MediaFire',
+  gdrive: 'Archivos de Google Drive',
+  facebook: 'Videos de Facebook',
+  spotify: 'Canciones de Spotify',
+  play: 'Busca música y videos',
+  ytmp3: 'Audio de YouTube',
+  ytmp4: 'Video de YouTube',
+  githup: 'Repositorios de GitHub',
+
+  s: 'Sticker de foto o video',
+  saudio: 'Sticker con audio',
+  hd: 'Mejora la calidad de fotos',
+  txtcanva: 'Texto a imagen',
+  logo: 'Póster con tu foto',
+  fakellamada: 'Llamada falsa (broma)',
+  audio: 'Texto a nota de voz',
+  crear: 'Crea archivos txt, html...',
+
+  toimg: 'Sticker a foto',
+  tovid: 'Sticker a video',
+
+  ver: 'Revela un ver una vez',
+  freefire: 'Perfil de Free Fire',
+  reactch: 'Reacciona en un canal',
+
+  ia: 'IA sin comandos (on/off)',
+  iaactua: 'Cómo responde la IA',
+  saludo: 'Audio al decir hola',
+
+  dayli: 'Bono diario en soles',
+  agarrar: 'Agarra el maletín',
+  depositar: 'Guarda soles en el banco',
+  retirar: 'Saca soles del banco',
+  minar: 'Mina y gana soles',
+  robar: 'Roba soles a alguien',
+  crime: 'Arriesga y gana soles',
+  ruleta: 'Apuesta a la ruleta',
+  top: 'Los más ricos',
+  serpiente: 'Juego de la serpiente',
+
+  open: 'Abre el grupo',
+  close: 'Cierra el grupo',
+  kick: 'Expulsa a un usuario',
+  promote: 'Da admin',
+  demote: 'Quita el admin',
+  ban: 'Banea (permanente o 2h)',
+  unban: 'Quita el ban',
+  war: 'Pone una advertencia',
+  unwar: 'Quita advertencias',
+  antilink: 'Borra links (on/off)',
+  antispam: 'Frena el spam (on/off)',
+  antixxx: 'Borra contenido adulto',
+  welcome: 'Bienvenida y despedida',
+  tema: 'Color o fondo del grupo',
+  reactkick: 'Expulsa con 🦶 (on/off)',
+  kickall: 'Expulsa a todos (confirma)',
+  tagall: 'Menciona a todos',
+  tag: 'Aviso oculto a todos',
+  fantasmas: 'Quién no escribe',
+  maletin: 'Maletines (on/off)',
+
+  addowner: 'Agrega un owner',
+  delowner: 'Quita un owner',
+  addprem: 'Agrega un premium',
+  delprem: 'Quita un premium',
+  estado: 'Sube estado al grupo',
+  rstc: 'Reacciones con sticker',
+  canals: 'Sticker con audio al canal',
+  tv2: 'Texto de ver una vez',
+  antikudeta: 'Protege contra expulsiones',
+  setsaludo: 'Audio del saludo',
+  setmenuvideo: 'Video del menú',
+  quien: 'Diagnóstico de menciones',
+  ytdiag: 'Diagnóstico de YouTube',
 };
 
-function shortDesc(c, prefix) {
-  let d = SHORT[c.name] || c.short;
-  if (!d) {
-    // Si no hay una corta, se usa la descripción hasta el primer ":" o "("
-    d = String(c.description || 'Sin descripción');
-    d = d.split(/[:(]/)[0].trim() || d;
-  }
-  return clip(d.replace(/\{p\}/g, prefix), 40);
-}
+// Alias que se muestran junto al comando (si no está aquí, se muestran los 2 primeros)
+const ALIASES = {
+  menu: ['help'],
+  ping: ['p'],
+  register: ['reg'],
+  myid: ['id', 'miid'],
+  owner: ['creador'],
+  code: ['jadibot'],
+  delcode: ['delsub'],
+};
 
-const clip = (s, n) =>
-  String(s).length > n
-    ? String(s).slice(0, n - 1) + '…'
-    : String(s);
+// ==========================================
+// UTILIDADES
+// ==========================================
 
+const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+
+// Sin acentos, sin emojis y en minúsculas (para buscar categorías por nombre)
 const norm = (s) =>
   String(s || '')
     .normalize('NFD')
@@ -146,35 +223,65 @@ const norm = (s) =>
     .trim()
     .toLowerCase();
 
+// Si una promesa tarda más de "ms", se da por fallida (así nada deja el menú colgado)
+function withTimeout(promise, ms, label) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} tardó más de ${Math.round(ms / 1000)} s`)), ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+// Carga un archivo opcional; si no existe o falla, devuelve null (el menú sigue igual)
+function optional(path) {
+  try {
+    return require(path);
+  } catch (err) {
+    console.error(`[MENU] No se pudo cargar ${path}:`, err.message);
+    return null;
+  }
+}
+
 function getDateInfo() {
   const now = new Date();
-
   const date = now.toLocaleDateString('es-PE', {
     timeZone: TIMEZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
-
   const time = now.toLocaleTimeString('es-PE', {
     timeZone: TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   });
-
   return `${date} • ${time}`;
 }
 
 function tags(c) {
   const t = [];
-
   if (c.ownerOnly) t.push('👑');
   if (c.premiumOnly) t.push('💎');
   if (c.groupOnly) t.push('👥');
   if (c.adminOnly) t.push('🛡️');
-
   return t.join('');
+}
+
+// Descripción corta de un comando
+function shortDesc(c, prefix) {
+  let d = SHORT[c.name] || c.short;
+  if (!d) {
+    d = String(c.description || 'Sin descripción');
+    d = d.split(/[:(]/)[0].trim() || d;
+  }
+  return clip(d.replace(/\{p\}/g, prefix), 40);
+}
+
+// ".menu / .help"
+function nameLine(c, prefix) {
+  const al = ALIASES[c.name] || (c.aliases || []).slice(0, 2);
+  return [c.name, ...al].map((n) => prefix + n).join(' / ');
 }
 
 // ==========================================
@@ -183,11 +290,8 @@ function tags(c) {
 
 function buildGroups(commands, isOwner) {
   const byName = new Map();
-
   for (const c of new Set(commands.values())) {
-    if (!HIDDEN.includes(c.name)) {
-      byName.set(c.name, c);
-    }
+    if (!HIDDEN.includes(c.name)) byName.set(c.name, c);
   }
 
   const used = new Set();
@@ -195,7 +299,6 @@ function buildGroups(commands, isOwner) {
 
   for (const cat of CATEGORIES) {
     cat.commands.forEach((n) => used.add(n));
-
     if (cat.ownerOnly && !isOwner) continue;
 
     const list = cat.commands
@@ -203,46 +306,27 @@ function buildGroups(commands, isOwner) {
       .filter(Boolean)
       .filter((c) => isOwner || !c.ownerOnly);
 
-    if (list.length) {
-      groups.push({
-        key: cat.key,
-        title: cat.title,
-        desc: cat.desc,
-        list,
-      });
-    }
+    if (list.length) groups.push({ key: cat.key, title: cat.title, desc: cat.desc, list });
   }
 
-  // Comandos que no tienen categoría
+  // Comandos nuevos que no estén en ninguna categoría
   const others = [...byName.values()]
     .filter((c) => !used.has(c.name))
     .filter((c) => isOwner || !c.ownerOnly)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   if (others.length) {
-    groups.push({
-      key: 'otros',
-      title: '📦 Otros',
-      desc: 'Comandos sin categoría',
-      list: others,
-    });
+    groups.push({ key: 'otros', title: '📦 Otros', desc: 'Comandos sin categoría', list: others });
   }
 
   return groups;
 }
 
-// ==========================================
-// BUSCAR CATEGORÍA
-// ==========================================
-
+// Busca una categoría por número, clave o nombre (2 · descargas · grupos...)
 function findGroup(groups, arg) {
   const q = norm(arg);
-
   if (!q) return null;
-
-  if (/^\d+$/.test(q)) {
-    return groups[Number(q) - 1] || null;
-  }
+  if (/^\d+$/.test(q)) return groups[Number(q) - 1] || null;
 
   return (
     groups.find((g) => g.key === q) ||
@@ -254,48 +338,36 @@ function findGroup(groups, arg) {
 }
 
 // ==========================================
-// CONSTRUIR DETALLE DE CATEGORÍA
+// TEXTOS
 // ==========================================
 
+// Los comandos de UNA categoría (se manda aparte al tocar una fila o al escribir ".menu descargas")
 function buildDetail(group, index, prefix) {
-  const lines = group.list
+  const boxes = group.list
     .map((c) => {
       const t = tags(c);
-
-      let out =
-        `│ ➤ ${prefix}${c.name}${t ? ' ' + t : ''}\n` +
-        `│    ${c.description || 'Sin descripción'}`;
-
-      const al = (c.aliases || []).slice(0, 4);
-
-      if (al.length) {
-        out += `\n│    ↳ ${al.map((a) => prefix + a).join('  ')}`;
-      }
-
-      return out;
+      return (
+`╭━━━━━━━━━━━━━━━━━━╮
+┃ ➤ ${nameLine(c, prefix)}${t ? ' ' + t : ''}
+┃    ${shortDesc(c, prefix)}
+╰━━━━━━━━━━━━━━━━━━╯`
+      );
     })
     .join('\n');
 
   return (
 `╭━━━━━━━━━━━━━━━━━━╮
-┃ ${group.title}
+┃ ${smallCaps(group.title)}
 ╰━━━━━━━━━━━━━━━━━━╯
 ${group.desc ? `_${group.desc}_\n` : ''}
 📚 *Comandos: ${group.list.length}*
-
-╭──────────────────
-${lines}
-╰──────────────────
-
-👑 owner  💎 premium  👥 grupos  🛡️ admins
+${boxes}
+${LEGEND}
 💡 Volver al menú: *${prefix}menu*`
   );
 }
 
-// ==========================================
-// MENÚ COMPLETO EN TEXTO
-// ==========================================
-
+// Todas las categorías con sus comandos (compacto)
 function buildOverview(groups, prefix) {
   return groups
     .map((g, i) => {
@@ -305,11 +377,11 @@ function buildOverview(groups, prefix) {
           return `│ ➤ ${prefix}${c.name}${t ? ' ' + t : ''}`;
         })
         .join('\n');
-
-      return `╭─「 *${i + 1}. ${g.title}* 」\n${lines}\n╰──────────────────`;
+      return `╭─「 *${i + 1}. ${smallCaps(g.title)}* 」\n${lines}\n╰──────────────────`;
     })
     .join('\n\n');
 }
+
 function footer(prefix) {
   return (
 `${LEGEND}
@@ -320,22 +392,12 @@ function footer(prefix) {
   );
 }
 
-
 // ==========================================
-// ENVIAR MENÚ CON IMAGEN Y BOTONES
+// MENSAJE CON BOTONES: lista de categorías + canal, owner y grupo
+// Al tocar una fila el bot recibe ".menu <categoría>" y manda sus comandos aparte.
 // ==========================================
 
-async function sendMenuMessage(
-  sock,
-  from,
-  text,
-  mentions,
-  groups,
-  prefix,
-  links,
-  footerText,
-  imageUrl
-) {
+async function sendButtonsMessage(sock, from, text, groups, prefix, links, footerText) {
   const isGroup = from.endsWith('@g.us');
   const IM = proto.Message.InteractiveMessage;
 
@@ -345,105 +407,36 @@ async function sendMenuMessage(
       rows: groups.slice(0, 10).map((g) => ({
         header: '',
         title: clip(g.title, 24),
-        description: clip(
-          `${g.list.length} comandos · ${g.desc || 'Toca para abrir'}`,
-          72
-        ),
+        description: clip(`${g.list.length} comandos · ${g.desc || 'Toca para abrir'}`, 72),
         id: `${prefix}menu ${g.key}`,
       })),
     },
   ];
 
   const buttons = [
-    {
-      name: 'single_select',
-      buttonParamsJson: JSON.stringify({
-        title: '📂 Ver categorías',
-        sections,
-      }),
-    },
-
+    { name: 'single_select', buttonParamsJson: JSON.stringify({ title: '📂 Ver categorías', sections }) },
     ...links.map((b) => ({
       name: 'cta_url',
-      buttonParamsJson: JSON.stringify({
-        display_text: b.text,
-        url: b.url,
-        merchant_url: b.url,
-      }),
+      buttonParamsJson: JSON.stringify({ display_text: b.text, url: b.url, merchant_url: b.url }),
     })),
   ];
-
-  // Preparar imagen
-  let imageMessage = null;
-
-  if (imageUrl) {
-    try {
-      const media = await prepareWAMessageMedia(
-        { image: { url: imageUrl } },
-        {
-          upload: sock.waUploadToServer,
-        }
-      );
-
-      imageMessage = media.imageMessage;
-
-    } catch (err) {
-      console.error(
-        '[MENU] Error preparando imagen:',
-        err.message
-      );
-    }
-  }
-
-  // Encabezado con imagen
-  const header = imageMessage
-    ? IM.Header.create({
-        title: footerText,
-        subtitle: 'Menú principal',
-        hasMediaAttachment: true,
-        imageMessage,
-      })
-    : IM.Header.create({
-        title: footerText,
-        subtitle: 'Menú principal',
-        hasMediaAttachment: false,
-      });
 
   const content = generateWAMessageFromContent(
     from,
     {
       viewOnceMessage: {
         message: {
-          messageContextInfo: {
-            deviceListMetadata: {},
-            deviceListMetadataVersion: 2,
-          },
-
+          messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
           interactiveMessage: IM.create({
-            body: IM.Body.create({
-              text,
-            }),
-
-            footer: IM.Footer.create({
-              text: 'SPECTER-BOT • Selecciona una opción',
-            }),
-
-            header,
-
-            nativeFlowMessage: IM.NativeFlowMessage.create({
-              buttons,
-            }),
-
-            contextInfo: {
-              mentionedJid: mentions,
-            },
+            body: IM.Body.create({ text }),
+            footer: IM.Footer.create({ text: footerText }),
+            header: IM.Header.create({ title: '', subtitle: '', hasMediaAttachment: false }),
+            nativeFlowMessage: IM.NativeFlowMessage.create({ buttons }),
           }),
         },
       },
     },
-    {
-      userJid: sock.user.id,
-    }
+    { userJid: sock.user.id }
   );
 
   const additionalNodes = [
@@ -453,41 +446,15 @@ async function sendMenuMessage(
       content: [
         {
           tag: 'interactive',
-          attrs: {
-            type: 'native_flow',
-            v: '1',
-          },
-          content: [
-            {
-              tag: 'native_flow',
-              attrs: {
-                v: '9',
-                name: 'mixed',
-              },
-            },
-          ],
+          attrs: { type: 'native_flow', v: '1' },
+          content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }],
         },
       ],
     },
   ];
+  if (!isGroup) additionalNodes.push({ tag: 'bot', attrs: { biz_bot: '1' } });
 
-  if (!isGroup) {
-    additionalNodes.push({
-      tag: 'bot',
-      attrs: {
-        biz_bot: '1',
-      },
-    });
-  }
-
-  await sock.relayMessage(
-    from,
-    content.message,
-    {
-      messageId: content.key.id,
-      additionalNodes,
-    }
-  );
+  await sock.relayMessage(from, content.message, { messageId: content.key.id, additionalNodes });
 }
 
 // ==========================================
@@ -497,154 +464,66 @@ async function sendMenuMessage(
 module.exports = {
   name: 'menu',
   aliases: ['help', 'ayuda', 'comandos'],
-  description: 'Menú con imagen y categorías interactivas',
+  description: 'Menú por categorías: menu, menu descargas, menu todo',
 
-  async run({
-    sock,
-    msg,
-    from,
-    args,
-    prefix,
-    commands,
-    config,
-    isOwner,
-    user,
-    senderNumber,
-  }) {
+  async run({ sock, msg, from, args, prefix, commands, config, isOwner, user, senderNumber }) {
     const groups = buildGroups(commands, isOwner);
     const arg = args.join(' ').trim();
+    const mentions = [`${senderNumber}@s.whatsapp.net`];
 
-    const mentions = [
-      `${senderNumber}@s.whatsapp.net`,
-    ];
-
-    // ======================================
-    // UNA CATEGORÍA O TODO
-    // ======================================
-
+    // ---------- Una categoría (menu descargas / menu 2) o todo (menu todo) ----------
     if (arg) {
       if (/^(todo|todos|all|completo)$/i.test(arg)) {
-        const all = groups
-          .map((g, i) => buildDetail(g, i, prefix))
-          .join('\n\n');
-
-        return sock.sendMessage(
-          from,
-          { text: all },
-          { quoted: msg }
-        );
+        const all = groups.map((g, i) => buildDetail(g, i, prefix)).join('\n\n');
+        return sock.sendMessage(from, { text: all }, { quoted: msg });
       }
 
       const group = findGroup(groups, arg);
-
       if (!group) {
-        const list = groups
-          .map((g, i) => `${i + 1}. ${g.title}`)
-          .join('\n');
-
+        const list = groups.map((g, i) => `${i + 1}. ${g.title}`).join('\n');
         return sock.sendMessage(
           from,
-          {
-            text:
-              `⚠️ No encontré la categoría *${clip(arg, 30)}* ` +
-              `(o no tienes permiso para verla).\n\n` +
-              `📂 *Categorías:*\n${list}\n\n` +
-              `Ejemplo: ${prefix}menu descargas`,
-          },
+          { text: `⚠️ No encontré la categoría *${clip(arg, 30)}* (o no tienes permiso para verla).\n\n📂 *Categorías:*\n${list}\n\nEjemplo: ${prefix}menu descargas` },
           { quoted: msg }
         );
       }
 
       return sock.sendMessage(
         from,
-        {
-          text: buildDetail(
-            group,
-            groups.indexOf(group),
-            prefix
-          ),
-        },
+        { text: buildDetail(group, groups.indexOf(group), prefix) },
         { quoted: msg }
       );
     }
 
-    // ======================================
-    // MENÚ PRINCIPAL
-    // ======================================
+    // ---------- Menú principal ----------
 
-    // Reacción con sticker
-    let reacted = false;
-
+    // PASO 1: reacción con el sticker (si no se puede, emoji). Nunca frena el menú.
     try {
-      reacted = await reactWithSticker(sock, msg, 1);
+      const st = optional('../../utils/stickerReact');
+      let reacted = false;
+      if (st && typeof st.reactWithSticker === 'function') {
+        reacted = await withTimeout(st.reactWithSticker(sock, msg, 1), 4000, 'La reacción con sticker');
+      }
+      if (!reacted) {
+        await withTimeout(sock.sendMessage(from, { react: { text: '📜', key: msg.key } }), 4000, 'La reacción');
+      }
     } catch (err) {
-      console.error(
-        '[MENU] Error reaccionando con sticker:',
-        err.message
-      );
+      console.error('[MENU] Reacción omitida:', err.message);
+      await sock.sendMessage(from, { react: { text: '📜', key: msg.key } }).catch(() => {});
     }
 
-    if (!reacted) {
-      await sock.sendMessage(
-        from,
-        {
-          react: {
-            text: '📜',
-            key: msg.key,
-          },
-        }
-      ).catch(() => {});
-    }
+    // Datos del menú
+    const total = groups.reduce((n, g) => n + g.list.length, 0);
+    const rango = isOwner ? '👑 Owner' : user.premium ? '💎 Premium' : '👤 Usuario';
+    const nombre = user.registered ? user.name : 'Sin registrar';
 
-    // Información del usuario
-    const total = groups.reduce(
-      (n, g) => n + g.list.length,
-      0
-    );
-
-    const rango = isOwner
-      ? '👑 Owner'
-      : user.premium
-        ? '💎 Premium'
-        : '👤 Usuario';
-
-    const nombre = user.registered
-      ? user.name
-      : 'Sin registrar';
-
-    // ======================================
-    // ENLACES
-    // ======================================
-
-    const ownerNumber =
-      config.owner && config.owner[0];
-
+    // Links: canal, owner y grupo
+    const linksCfg = (config && config.links) || {};
+    const ownerNumber = config.owner && config.owner[0];
     const links = [];
-
-    if (config.links?.channel) {
-      links.push({
-        text: '📢 Canal',
-        url: config.links.channel,
-      });
-    }
-
-    if (ownerNumber) {
-      links.push({
-        text: '👑 Owner',
-        url: `https://wa.me/${String(ownerNumber).replace(/\D/g, '')}`,
-      });
-    }
-
-    if (config.links?.group) {
-      links.push({
-        text: '👥 Grupo',
-        url: config.links.group,
-      });
-    }
-
-    // ======================================
-    // TEXTO DEL MENÚ
-    // ======================================
+    if (linksCfg.channel) links.push({ text: '📢 Canal', url: linksCfg.channel });
+    if (ownerNumber) links.push({ text: '👑 Owner', url: `https://wa.me/${ownerNumber}` });
+    if (linksCfg.group) links.push({ text: '👥 Grupo', url: linksCfg.group });
 
     const info =
 `╭━━━━━━━━━━━━━━━━━━╮
@@ -662,94 +541,59 @@ module.exports = {
 │ ⚙️ Comandos: ${total}
 ╰──────────────────`;
 
-    const menuText =
-      `${info}\n\n` +
-      `👇 Toca *📂 Ver categorías*, elige una y te mando sus comandos.`;
+    // PASO 2: video pequeño. Es opcional: si no hay, no es válido o falla, se ignora.
+    try {
+      const mv = optional('../../utils/menuVideo');
+      if (mv && typeof mv.getMenuVideo === 'function' && mv.getMenuVideoUrl && mv.getMenuVideoUrl()) {
+        const cfgVideo = config.menuVideo || {};
+        const wait = Math.min(Number(cfgVideo.waitMs) || 6000, 6000);
+        const video = await mv.getMenuVideo(wait);
 
-    // ======================================
-    // VIDEO CONFIGURADO
-    // ======================================
+        if (video) {
+          await withTimeout(
+            sock.sendMessage(from, { video, mimetype: 'video/mp4', gifPlayback: true }, { quoted: msg }),
+            20000,
+            'El envío del video'
+          );
+        }
+      }
+    } catch (err) {
+      console.error('[MENU] Video omitido:', err.message);
+    }
 
-    let video = null;
+    // PASO 3: el texto del menú. SIEMPRE se envía.
+    let text = `${info}\n\n${buildOverview(groups, prefix)}\n\n${footer(prefix)}`;
+    if (links.length) text += '\n\n🔗 *Enlaces*\n' + links.map((l) => `${l.text}: ${l.url}`).join('\n');
 
     try {
-      video = await getMenuVideo(
-        config.menuVideo?.waitMs
-      );
+      await sock.sendMessage(from, { text, mentions }, { quoted: msg });
     } catch (err) {
-      console.error(
-        '[MENU] Error con el video:',
-        err.message
-      );
+      console.error('[MENU] No pude enviar el texto completo, mando uno corto:', err.message);
+      await sock
+        .sendMessage(from, { text: `🤖 *${config.botName}*\n\nEscribe ${prefix}menu descargas, ${prefix}menu grupos, etc. para ver los comandos.` }, { quoted: msg })
+        .catch((e) => console.error('[MENU] Tampoco salió el texto corto:', e.message));
     }
 
-    if (video) {
-      await sock.sendMessage(
-        from,
-        {
-          video,
-          mimetype: 'video/mp4',
-          gifPlayback: true,
-        },
-        { quoted: msg }
-      ).catch((err) => {
-        console.error(
-          '[MENU] No pude enviar el video:',
-          err.message
-        );
-      });
-    }
-
-    // ======================================
-    // MENÚ CON IMAGEN Y BOTONES
-    // ======================================
-
-    if (config.menuButtons !== false) {
+    // PASO 4: botones (lista de categorías + canal, owner y grupo), después del texto.
+    // Si no se muestran o fallan, el texto de arriba ya salió.
+    if (config.menuButtons) {
       try {
-        await sendMenuMessage(
-          sock,
-          from,
-          menuText,
-          mentions,
-          groups,
-          prefix,
-          links,
-          config.botName,
-          config.menuImage
+        await withTimeout(
+          sendButtonsMessage(
+            sock,
+            from,
+            '👇 Toca *📂 Ver categorías*, elige una y te mando sus comandos.',
+            groups,
+            prefix,
+            links,
+            config.botName
+          ),
+          15000,
+          'El envío de los botones'
         );
-
-        return;
-
       } catch (err) {
-        console.error(
-          '[MENU] Error enviando menú interactivo:',
-          err.message
-        );
+        console.error('[MENU] Botones omitidos:', err.message);
       }
     }
-
-    // ======================================
-    // RESPALDO EN TEXTO
-    // ======================================
-
-    let text =
-      `${info}\n\n` +
-      `${buildOverview(groups, prefix)}\n\n` +
-      `${footer(prefix)}`;
-
-    if (links.length) {
-      text +=
-        '\n\n🔗 *Enlaces*\n' +
-        links.map((l) => `${l.text}: ${l.url}`).join('\n');
-    }
-
-    await sock.sendMessage(
-      from,
-      {
-        text,
-        mentions,
-      },
-      { quoted: msg }
-    );
   },
 };
