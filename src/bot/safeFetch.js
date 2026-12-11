@@ -63,8 +63,16 @@ async function fetchBuffer(raw, { maxBytes = 10 * 1024 * 1024, timeoutMs = 25000
       url = new URL(loc, u).toString();
       continue;
     }
-
-    if (!res.ok) throw new Error(`El link respondió HTTP ${res.status}.`);
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const body = JSON.parse((await res.text()).slice(0, 2000));
+        detail = body.message || body.error || '';
+      } catch {
+        // la respuesta no era JSON
+      }
+      throw new Error(`HTTP ${res.status}${detail ? ' – ' + String(detail).slice(0, 220) : ''}`);
+    }
     if (Number(res.headers.get('content-length') || 0) > maxBytes) throw new Error('El archivo es demasiado grande.');
 
     const chunks = [];
