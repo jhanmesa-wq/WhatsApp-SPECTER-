@@ -13,7 +13,7 @@ function apiOrigin(raw) {
 const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 
 module.exports = {
-  botName: process.env.BOT_NAME || 'SPECTER',
+  botName: process.env.BOT_NAME || 'YUJI ITADORI',
   // API propia de descargas de YouTube (servicio aparte en Render)
   ytdl: {
     url: apiOrigin(process.env.YTDL_API_URL),
