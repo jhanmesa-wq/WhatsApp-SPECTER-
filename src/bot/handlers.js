@@ -214,7 +214,6 @@ async function handleMessage(sock, msg) {
   }).catch(() => {});
     }
 }
-                }
 
 
 module.exports = { handleMessage, loadCommands, commands };
