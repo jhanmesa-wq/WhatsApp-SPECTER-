@@ -423,7 +423,7 @@ async function sendMenuMessage(sock, from, o) {
   ];
 
   const buttons = [
-    { name: 'single_select', buttonParamsJson: JSON.stringify({ title: '📂 Ver categorías', sections }) },
+    { name: 'single_select', buttonParamsJson: JSON.stringify({ title: '📂 Ver categorías pruebas dmfkfm', sections }) },
     ...o.links.map((b) => ({
       name: 'cta_url',
       buttonParamsJson: JSON.stringify({ display_text: b.text, url: b.url, merchant_url: b.url }),
