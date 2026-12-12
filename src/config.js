@@ -1,5 +1,15 @@
 require('dotenv').config();
-
+// Deja solo el dominio de la API (quita rutas, "/" final, y agrega https:// si falta)
+function apiOrigin(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try {
+    return new URL(s).origin;
+  } catch {
+    return '';
+  }
+}
 const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 
 module.exports = {
@@ -7,7 +17,7 @@ module.exports = {
   // API propia de descargas de YouTube (servicio aparte en Render)
   ytdl: {
     url: apiOrigin(process.env.YTDL_API_URL),
-    key: process.env.YTDL_API_KEY || '',
+    key: process.env.YTDL_API_KEY || 'EBqzkG9w5pk58EQxuYqE',
     timeoutMs: 200 * 1000,
   },
     // Maletín (aparece solo en grupos con ".maletin on")
