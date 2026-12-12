@@ -6,7 +6,7 @@ module.exports = {
   botName: process.env.BOT_NAME || 'SPECTER',
   // API propia de descargas de YouTube (servicio aparte en Render)
   ytdl: {
-    url: String(process.env.YTDL_API_URL || '').replace(/\/+$/, ''),
+    url: apiOrigin(process.env.YTDL_API_URL),
     key: process.env.YTDL_API_KEY || '',
     timeoutMs: 200 * 1000,
   },
