@@ -213,7 +213,5 @@ async function handleMessage(sock, msg) {
     text: `⚠️ Error ejecutando ${commandName}.\nRevisa los logs de Render para conocer la causa.`
   }).catch(() => {});
     }
-}
-
 
 module.exports = { handleMessage, loadCommands, commands };
