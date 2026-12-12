@@ -10,6 +10,15 @@ module.exports = {
     key: process.env.YTDL_API_KEY || '',
     timeoutMs: 200 * 1000,
   },
+    // Maletín (aparece solo en grupos con ".maletin on")
+  maletin: {
+    everyMs: 20 * 60 * 1000,   // cada 20 minutos
+    jitterMs: 60 * 1000,       // ±1 minuto al azar (para que no sea exacto)
+    expireMs: 3 * 60 * 1000,   // vence a los 3 minutos
+    min: 10000,
+    max: 60000,
+    step: 500,                 // montos redondeados (ej. 45,000)
+  },
   // Prefijos aceptados
   prefix: ['.', '*', '/', '!', '#', ',', "'", ';', ':', '+'],
   // ID del canal donde .canals publica (termina en @newsletter)
