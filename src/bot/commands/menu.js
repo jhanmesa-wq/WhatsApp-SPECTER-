@@ -28,6 +28,77 @@ function smallCaps(s) {
     .replace(/[a-z]/g, (ch) => SC[ch]);
 }
 // ==========================================
+// CATEGORÍAS DEL MENÚ
+//  - key:  palabra que se manda al tocar la fila (".menu descargas")
+//  - desc: descripción que se ve debajo del nombre
+// Los comandos que no estén aquí aparecen solos en "📦 Otros".
+// ==========================================
+
+const CATEGORIES = [
+  {
+    key: 'usuario',
+    title: '👤 Usuario',
+    desc: 'Tu perfil, registro y sub-bot',
+    commands: ['menu', 'ping', 'register', 'myid', 'owner', 'perfil', 'bots', 'subbots', 'code', 'delcode'],
+  },
+  {
+    key: 'descargas',
+    title: '📥 Descargas',
+    desc: 'Videos, música y archivos de internet',
+    commands: ['tiktok', 'mediafire', 'gdrive', 'facebook', 'spotify', 'play', 'ytmp3', 'ytmp4', 'githup'],
+  },
+  {
+    key: 'creacion',
+    title: '🎨 Creación',
+    desc: 'Stickers, imágenes, audios y archivos',
+    commands: ['s', 'saudio', 'hd', 'txtcanva', 'logo', 'fakellamada', 'audio', 'crear'],
+  },
+  {
+    key: 'conversion',
+    title: '🔄 Conversión',
+    desc: 'Pasa stickers a foto o video',
+    commands: ['toimg', 'tovid'],
+  },
+  {
+    key: 'herramientas',
+    title: '🛠️ Herramientas',
+    desc: 'Ver una vez, Free Fire y canales',
+    commands: ['ver', 'freefire', 'reactch'],
+  },
+  {
+    key: 'ia',
+    title: '🤖 IA y respuestas',
+    desc: 'Chat con IA y saludo con audio',
+    commands: ['ia', 'iaactua', 'saludo'],
+  },
+  {
+    key: 'economia',
+    title: '💰 Economía y juegos',
+    desc: 'Soles, banco, minería y juegos',
+    commands: ['dayli', 'agarrar', 'depositar', 'retirar', 'minar', 'robar', 'crime', 'ruleta', 'top', 'serpiente'],
+  },
+  {
+    key: 'grupos',
+    title: '🛡️ Grupos (admins)',
+    desc: 'Moderación y control del grupo',
+    commands: [
+      'open', 'close', 'kick', 'promote', 'demote', 'ban', 'unban', 'war', 'unwar',
+      'antilink', 'antispam', 'antixxx', 'welcome', 'tema', 'reactkick', 'kickall',
+      'tagall', 'tag', 'fantasmas', 'maletin',
+    ],
+  },
+  {
+    key: 'owner',
+    title: '👑 Owner',
+    desc: 'Solo para los dueños del bot',
+    ownerOnly: true,
+    commands: [
+      'addowner', 'delowner', 'addprem', 'delprem', 'estado', 'rstc',
+      'canals', 'tv2', 'antikudeta', 'setsaludo', 'setmenuvideo', 'quien', 'ytdiag',
+    ],
+  },
+];
+// ==========================================
 // DESCRIPCIONES CORTAS Y ALIAS QUE SE MUESTRAN
 //  - "{p}" se cambia por el prefijo que use la persona.
 //  - Si un comando no está aquí, se usa su descripción acortada y sus 2 primeros alias.
