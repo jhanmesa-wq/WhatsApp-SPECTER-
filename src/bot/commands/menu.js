@@ -1,4 +1,32 @@
+const { proto, generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
+const { runtime } = require('../../utils/helpers');
 
+// Comandos internos que no se muestran
+const HIDDEN = ['ytget'];
+
+// Zona horaria de la fecha del menú (cámbiala con BOT_TIMEZONE, por ejemplo America/Mexico_City)
+const TIMEZONE = process.env.BOT_TIMEZONE || 'America/Lima';
+
+// ==========================================
+// ESTILO DEL TEXTO
+// ==========================================
+
+const LEGEND = '👑 ᴏᴡɴᴇʀ  💎 ᴘʀᴇᴍɪᴜᴍ  👥 ɢʀᴜᴘᴏs  🛡️ ᴀᴅᴍɪɴs';
+
+const SC = {
+  a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ғ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ',
+  k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ',
+  u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
+};
+
+// "Usuario" -> "ᴜsᴜᴀʀɪᴏ" (sin acentos; los emojis se quedan igual)
+function smallCaps(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[a-z]/g, (ch) => SC[ch]);
+}
 // ==========================================
 // DESCRIPCIONES CORTAS Y ALIAS QUE SE MUESTRAN
 //  - "{p}" se cambia por el prefijo que use la persona.
