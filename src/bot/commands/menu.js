@@ -32,7 +32,6 @@ function smallCaps(s) {
 //  - "{p}" se cambia por el prefijo que use la persona.
 //  - Si un comando no está aquí, se usa su descripción acortada y sus 2 primeros alias.
 // ==========================================
-const HIDDEN = ['nsfw', 'suite', 'delprem', 'addowner', 'delowner', 'addprem'];
 const SHORT = {
   menu: 'Menú con imagen',
   ping: 'Velocidad del bot',
