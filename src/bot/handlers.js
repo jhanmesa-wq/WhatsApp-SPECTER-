@@ -204,10 +204,17 @@ async function handleMessage(sock, msg) {
         config,
       });
     } catch (err) {
-      console.error(`Error ejecutando ${commandName}:`, err);
-      await send({ text: '⚠️ Ocurrió un error ejecutando el comando.' });
+  console.error(`\n❌ ERROR EJECUTANDO COMANDO: ${commandName}`);
+  console.error('Mensaje:', err.message);
+  console.error('Stack:', err.stack);
+  console.error('====================================');
+
+  await send({
+    text: `⚠️ Error ejecutando ${commandName}.\nRevisa los logs de Render para conocer la causa.`
+  }).catch(() => {});
     }
-  });
 }
+                }
+
 
 module.exports = { handleMessage, loadCommands, commands };
