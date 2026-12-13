@@ -8,7 +8,7 @@ module.exports = {
   description: 'Quita una advertencia (o todas con "all")',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
+
 
   async run({ sock, msg, from, args, text, prefix, commandName }) {
     const reply = (t, mentions) =>
