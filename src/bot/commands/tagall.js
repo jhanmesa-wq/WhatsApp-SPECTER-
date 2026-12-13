@@ -16,7 +16,6 @@ module.exports = {
   description: 'Menciona a todos los miembros del grupo',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, text, groupMeta, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
