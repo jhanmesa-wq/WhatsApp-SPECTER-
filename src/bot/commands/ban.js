@@ -9,7 +9,6 @@ module.exports = {
   groupOnly: true,
   adminOnly: true,
   botAdminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, args, rawSender, senderNumber, prefix, commandName, config }) {
     const reply = (t, mentions) =>
