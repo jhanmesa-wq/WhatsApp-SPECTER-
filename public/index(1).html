@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#160909">
+  <meta name="description" content="Panel de creación y vinculación de bots ITADORI">
+  <title>ITADORI · Sistema Multi-Bot</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #e52335;
+      --dark-red: #790e1b;
+      --black: #090708;
+      --panel: rgba(15, 10, 12, .93);
+      --white: #fff;
+      --green: #25d366;
+      --yellow: #ffd54f;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        linear-gradient(rgba(8,3,5,.78), rgba(8,3,5,.88)),
+        var(--bg-image, linear-gradient(135deg,#170609,#500b18,#090708));
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--white);
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%,rgba(229,35,53,.15),transparent 35%),
+        radial-gradient(circle at 85% 80%,rgba(150,0,25,.17),transparent 35%);
+      z-index: -1;
+    }
+
+    .nav-menu { position: fixed; top: 18px; right: 18px; z-index: 1000; }
+
+    .menu-toggle {
+      width: auto;
+      min-width: 145px;
+      margin: 0;
+      padding: 12px 17px;
+      background: #170d10;
+      color: white;
+      border: 1px solid rgba(229,35,53,.55);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .menu-toggle:hover { background: #351017; }
+
+    .menu-content {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 55px;
+      width: 210px;
+      padding: 8px;
+      border-radius: 14px;
+      background: #120b0d;
+      border: 1px solid rgba(229,35,53,.4);
+      box-shadow: 0 15px 35px rgba(0,0,0,.55);
+    }
+
+    .menu-content.open { display: block; animation: aparecer .2s ease; }
+
+    .menu-content a {
+      display: block;
+      padding: 13px;
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+      border-radius: 9px;
+      transition: background .2s;
+    }
+
+    .menu-content a:hover { background: rgba(229,35,53,.2); }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(229,35,53,.4);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.65), 0 0 25px rgba(229,35,53,.12);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg,transparent,var(--red),transparent);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      margin-bottom: 8px;
+    }
+
+    .brand-image {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2px solid var(--red);
+      box-shadow: 0 0 18px rgba(229,35,53,.35);
+      display: none;
+    }
+
+    h1 {
+      font-size: 29px;
+      letter-spacing: 4px;
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 0 15px rgba(229,35,53,.45);
+    }
+
+    .brand-line {
+      width: 45px;
+      height: 3px;
+      background: var(--red);
+      margin: 12px auto 16px;
+      border-radius: 10px;
+    }
+
+    .sub { font-size: 14px; opacity: .85; margin-bottom: 20px; line-height: 1.5; }
+
+    .status {
+      display: inline-block;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,.12);
+    }
+
+    .status.connected { background: var(--green); color: #05381f; }
+    .status.waiting_pairing { background: var(--yellow); color: #4a3b00; }
+    .status.disconnected, .status.connecting { background: #ef5350; color: white; }
+
+    .slots { font-size: 13px; opacity: .8; margin: -8px 0 14px; }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 13px;
+      margin: 12px 0 6px;
+      opacity: .9;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(229,35,53,.25);
+      font-size: 16px;
+      outline: none;
+      background: rgba(255,255,255,.96);
+      color: #111;
+      transition: border .2s, box-shadow .2s;
+    }
+
+    input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(229,35,53,.15); }
+
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg,#e52335,#a20c20);
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .1s, opacity .2s, box-shadow .2s;
+    }
+
+    button:hover { opacity: .92; box-shadow: 0 5px 20px rgba(229,35,53,.25); }
+    button:active { transform: scale(.98); }
+    button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+    button.secondary {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(229,35,53,.5);
+      color: white;
+      font-size: 13px;
+      padding: 11px;
+      margin-top: 10px;
+    }
+
+    button.secondary:hover { background: rgba(229,35,53,.15); }
+
+    .msg {
+      margin-top: 14px;
+      font-size: 14px;
+      min-height: 18px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .msg.error { color: #ff9ca5; font-weight: 600; }
+
+    .progress { display: none; margin-top: 18px; text-align: left; }
+    .progress h2 { font-size: 15px; text-align: center; margin-bottom: 12px; overflow-wrap: anywhere; }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      margin-top: 7px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      opacity: .55;
+      line-height: 1.4;
+    }
+
+    .step.active { opacity: 1; border-color: rgba(255,213,79,.7); background: rgba(255,213,79,.1); }
+    .step.done { opacity: 1; border-color: rgba(37,211,102,.6); background: rgba(37,211,102,.1); }
+    .step .ic { width: 22px; flex-shrink: 0; text-align: center; }
+
+    .note {
+      font-size: 13px;
+      margin-top: 14px;
+      line-height: 1.6;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(229,35,53,.08);
+      border: 1px solid rgba(229,35,53,.18);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    details.admin {
+      margin-top: 20px;
+      text-align: left;
+      font-size: 13px;
+      border-top: 1px solid rgba(229,35,53,.2);
+      padding-top: 16px;
+    }
+
+    details.admin summary {
+      cursor: pointer;
+      opacity: .8;
+      text-align: center;
+      list-style: none;
+      padding: 8px;
+    }
+
+    details.admin summary::-webkit-details-marker { display: none; }
+    details.admin summary::after { content: " ▼"; color: var(--red); }
+    details.admin[open] summary { margin-bottom: 6px; }
+    details.admin[open] summary::after { content: " ▲"; }
+
+    .code-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: white;
+      color: #9e1022;
+      display: none;
+      box-shadow: 0 0 25px rgba(229,35,53,.15);
+      text-align: center;
+    }
+
+    .code {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      font-family: "Courier New",monospace;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+
+    .hint { font-size: 12px; color: #444; margin-top: 8px; }
+    .qr-box { display: none; margin-top: 16px; text-align: center; }
+    .qr-box img { max-width: 100%; background: white; padding: 8px; border-radius: 12px; }
+
+    .steps {
+      text-align: left;
+      font-size: 13px;
+      margin-top: 22px;
+      opacity: .9;
+      line-height: 1.8;
+      background: rgba(229,35,53,.08);
+      border: 1px solid rgba(229,35,53,.18);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+
+    .steps b:first-child { color: #ff6978; }
+    .footer { margin-top: 20px; font-size: 11px; opacity: .5; letter-spacing: 2px; }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 15px; padding-top: 85px; }
+      .nav-menu { top: 15px; right: 15px; }
+      .card { padding: 24px 18px; }
+      h1 { font-size: 25px; }
+      .brand-image { width: 55px; height: 55px; }
+      .code { font-size: 28px; letter-spacing: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav-menu">
+    <button type="button" class="menu-toggle" id="menuToggle"
+      aria-expanded="false" aria-controls="menuContent">
+      ☰ Menú <span>▼</span>
+    </button>
+    <div class="menu-content" id="menuContent">
+      <a href="enlaces.html#redes">🌐 Redes sociales</a>
+      <a href="enlaces.html#proyectos">💻 Mis proyectos</a>
+    </div>
+  </nav>
+
+  <main class="card">
+    <div class="brand">
+      <img id="brandImage" class="brand-image" alt="Imagen de Itadori">
+      <h1>ITADORI</h1>
+    </div>
+
+    <div class="brand-line"></div>
+    <p class="sub" id="subtitle">Crea tu propio bot de WhatsApp</p>
+    <div id="status" class="status">Cargando...</div>
+    <div id="slots" class="slots"></div>
+
+    <section id="createBox">
+      <label for="botNumber">Tu número con código de país</label>
+      <input id="botNumber" type="tel" inputmode="numeric"
+        placeholder="Ejemplo: 51987654321" autocomplete="off">
+
+      <label for="fleetKey" id="fleetKeyLabel" style="display:none;">Clave de acceso</label>
+      <input id="fleetKey" type="password" placeholder="Clave de acceso"
+        autocomplete="off" style="display:none;">
+
+      <button type="button" id="btnCreate">🚀 Crear mi bot</button>
+    </section>
+
+    <section id="progressBox" class="progress">
+      <h2 id="progressTitle">Tu bot</h2>
+
+      <div class="step" id="st1"><span class="ic">⏳</span><span>Registrando tu bot</span></div>
+      <div class="step" id="st2"><span class="ic">⏳</span><span>Creando y encendiendo tu servicio</span></div>
+      <div class="step" id="st3"><span class="ic">⏳</span><span>Enviando código a tu WhatsApp</span></div>
+      <div class="step" id="st4"><span class="ic">⏳</span><span>Bot vinculado</span></div>
+
+      <div class="note" id="progressNote">
+        📩 Tu servicio se está preparando. Puedes cerrar esta página.
+      </div>
+
+      <button type="button" id="btnResend" class="secondary" style="display:none;">
+        📩 Reenviar código
+      </button>
+      <button type="button" id="btnOther" class="secondary">
+        ↩ Usar otro número
+      </button>
+    </section>
+
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+    <div class="steps" id="howto">
+      <b>Cómo funciona:</b><br>
+      1. Escribe tu número y pulsa <b>Crear mi bot</b>.<br>
+      2. El servidor crea tu servicio independiente.<br>
+      3. Espera el mensaje con el código de vinculación.<br>
+      4. En WhatsApp entra a <b>Dispositivos vinculados</b>.<br>
+      5. Selecciona <b>Vincular con el número de teléfono</b> y escribe el código recibido.
+    </div>
+
+    <details class="admin" id="adminBox">
+      <summary>⚙️ Administrador (bot principal)</summary>
+
+      <label for="adminNumber">Número del bot principal</label>
+      <input id="adminNumber" type="tel" inputmode="numeric"
+        placeholder="Ejemplo: 51987654321" autocomplete="off">
+
+      <label for="adminKey" id="adminKeyLabel" style="display:none;">Clave del panel</label>
+      <input id="adminKey" type="password" placeholder="Clave del panel"
+        autocomplete="off" style="display:none;">
+
+      <button type="button" id="btnPair">⚡ Obtener código</button>
+      <button type="button" id="btnQR" class="secondary">▣ Prefiero escanear QR</button>
+      <button type="button" id="btnReset" class="secondary">↻ Reiniciar sesión</button>
+
+      <div id="adminCodeBox" class="code-box">
+        <div class="code" id="adminCode" title="Toca para copiar">----</div>
+        <div class="hint">Toca el código para copiarlo</div>
+      </div>
+
+      <div id="adminQrBox" class="qr-box">
+        <img id="adminQrImg" alt="Código QR de WhatsApp">
+      </div>
+    </details>
+
+    <div class="footer">ITADORI SYSTEM</div>
+  </main>
+
+  <script>
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $('status');
+    const msgEl = $('msg');
+
+    let role = 'hub';
+    let hubStatus = 'connecting';
+    let watching = '';
+    let timer = null;
+    let refreshing = false;
+    let polling = false;
+
+    const statusText = {
+      connected: '✅ Bot principal conectado',
+      waiting_pairing: '🟡 Bot principal sin vincular',
+      connecting: '🔄 Conectando...',
+      disconnected: '🔴 Desconectado'
+    };
+
+    function limpiarNumero(value) {
+      return String(value || '').replace(/\D/g, '');
+    }
+
+    function setMsg(message, isError = false) {
+      msgEl.textContent = message;
+      msgEl.className = 'msg' + (isError ? ' error' : '');
+    }
+
+    async function leerRespuesta(response) {
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('El servidor respondió con un formato incorrecto.');
+      }
+
+      if (!response.ok && !data.error) {
+        throw new Error('Error del servidor: HTTP ' + response.status);
+      }
+      return data;
+    }
+
+    function store(key, value) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch (error) {
+        console.warn('No se pudo guardar:', error);
+      }
+    }
+
+    function load(key) {
+      try {
+        return localStorage.getItem(key) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    // CONFIGURACIÓN VISUAL
+    async function cargarConfiguracionVisual() {
+      try {
+        const response = await fetch('/api/visual', { cache: 'no-store' });
+        if (!response.ok) return;
+
+        const config = await response.json();
+
+        if (config.backgroundUrl) {
+          const url = new URL(config.backgroundUrl, location.href);
+          if (['http:', 'https:'].includes(url.protocol)) {
+            document.body.style.setProperty(
+              '--bg-image',
+              `url("${url.href.replace(/["\\]/g, '')}")`
+            );
+          }
+        }
+
+        if (config.titleImageUrl) {
+          const url = new URL(config.titleImageUrl, location.href);
+          if (['http:', 'https:'].includes(url.protocol)) {
+            $('brandImage').src = url.href;
+            $('brandImage').style.display = 'block';
+          }
+        }
+      } catch (error) {
+        console.warn('Error cargando configuración visual:', error);
+      }
+    }
+
+    cargarConfiguracionVisual();
+
+    // MENÚ
+    $('menuToggle').addEventListener('click', () => {
+      const menu = $('menuContent');
+      const abierto = menu.classList.toggle('open');
+      $('menuToggle').setAttribute('aria-expanded', String(abierto));
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.nav-menu')) {
+        $('menuContent').classList.remove('open');
+        $('menuToggle').setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // LIMPIEZA DE NÚMEROS
+    ['botNumber', 'adminNumber'].forEach((id) => {
+      $(id).addEventListener('input', (event) => {
+        const limpio = limpiarNumero(event.target.value);
+        if (event.target.value !== limpio) event.target.value = limpio;
+      });
+    });
+
+    // HEADERS
+    function headersAdmin() {
+      const headers = { 'Content-Type': 'application/json' };
+      const key = $('adminKey').value.trim();
+      if (key) headers['x-panel-key'] = key;
+      return headers;
+    }
+
+    function headersFleet() {
+      const headers = { 'Content-Type': 'application/json' };
+      const key = $('fleetKey').value.trim();
+      if (key) headers['x-fleet-key'] = key;
+      return headers;
+    }
+
+    // ESTADO DEL SERVIDOR
+    async function refreshStatus() {
+      if (refreshing) return;
+      refreshing = true;
+
+      try {
+        const response = await fetch('/api/status', { cache: 'no-store' });
+        const data = await leerRespuesta(response);
+
+        role = data.role || 'hub';
+        hubStatus = data.status || 'disconnected';
+
+        statusEl.textContent = statusText[hubStatus] || hubStatus;
+        statusEl.className = 'status ' + hubStatus;
+
+        if (data.fleet) {
+          $('slots').textContent =
+            `🤖 Bots creados: ${data.fleet.used}/${data.fleet.max}`;
+        } else {
+          $('slots').textContent = '';
+        }
+
+        if (role === 'child') {
+          $('createBox').style.display = 'none';
+          $('adminBox').style.display = 'none';
+          $('howto').style.display = 'none';
+          $('slots').textContent = '';
+          $('subtitle').textContent =
+            'Este es un bot secundario. Revisa tu WhatsApp para recibir información de vinculación.';
+        } else {
+          $('adminBox').style.display = '';
+          $('subtitle').textContent = 'Crea tu propio bot de WhatsApp';
+        }
+
+        if (data.needsKey && role !== 'child') {
+          $('fleetKeyLabel').style.display = 'block';
+          $('fleetKey').style.display = 'block';
+        }
+
+        if (hubStatus === 'connected') {
+          $('adminCodeBox').style.display = 'none';
+          $('adminQrBox').style.display = 'none';
+        }
+      } catch (error) {
+        statusEl.textContent = '⚠️ Sin conexión con el servidor';
+        statusEl.className = 'status disconnected';
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    // PROGRESO
+    function mark(id, state, icon) {
+      const element = $(id);
+      element.className = 'step' + (state ? ' ' + state : '');
+      element.querySelector('.ic').textContent = icon;
+    }
+
+    function showProgress(bot) {
+      $('createBox').style.display = 'none';
+      $('howto').style.display = 'none';
+      $('progressBox').style.display = 'block';
+      $('progressTitle').textContent = 'Tu bot +' + (bot.number || watching);
+
+      const state = bot.status;
+      mark('st1', 'done', '✅');
+
+      if (['creating', 'deploying', 'pending'].includes(state)) {
+        mark('st2', 'active', '🔄');
+        mark('st3', '', '⏳');
+        mark('st4', '', '⏳');
+        $('btnResend').style.display = 'none';
+
+        const createdAt = Number(bot.createdAt) || 0;
+        const elapsed = createdAt
+          ? Math.floor((Date.now() - createdAt) / 60000)
+          : 0;
+
+        $('progressNote').textContent =
+          '📩 Tu servicio se está preparando. Puedes cerrar esta página. Cuando esté listo recibirás la información de vinculación por WhatsApp.' +
+          (elapsed >= 12
+            ? ' Está tardando más de lo habitual. Consulta al administrador.'
+            : '');
+      } else if (state === 'code_sent') {
+        mark('st2', 'done', '✅');
+        mark('st3', 'active', '📩');
+        mark('st4', '', '⏳');
+        $('btnResend').style.display = 'block';
+        $('progressNote').textContent =
+          '📲 Revisa tu WhatsApp. Te hemos enviado el código de vinculación. Escríbelo en Dispositivos vinculados → Vincular con el número de teléfono.';
+      } else if (state === 'linked') {
+        mark('st2', 'done', '✅');
+        mark('st3', 'done', '✅');
+        mark('st4', 'done', '🎉');
+        $('btnResend').style.display = 'none';
+        $('progressNote').textContent =
+          '🎉 ¡Listo! Tu bot ya está conectado. Escribe .menu en WhatsApp.';
+      } else if (state === 'failed' || state === 'error') {
+        mark('st2', 'active', '⚠️');
+        mark('st3', '', '⏳');
+        mark('st4', '', '⏳');
+        $('btnResend').style.display = 'none';
+        $('progressNote').textContent =
+          '⚠️ No se pudo completar la creación del bot. Contacta al administrador para revisar el servicio.';
+      } else {
+        mark('st2', 'active', '🔄');
+        mark('st3', '', '⏳');
+        mark('st4', '', '⏳');
+        $('btnResend').style.display = 'none';
+        $('progressNote').textContent =
+          'Tu bot está en proceso. Espera mientras el servidor actualiza su estado.';
+      }
+    }
+
+    function showForm() {
+      $('progressBox').style.display = 'none';
+      $('createBox').style.display = role === 'child' ? 'none' : 'block';
+      $('howto').style.display = role === 'child' ? 'none' : 'block';
+    }
+
+    // CONSULTAR ESTADO DEL BOT SECUNDARIO
+    async function pollBot() {
+      if (!watching || polling) return;
+      polling = true;
+
+      try {
+        const response = await fetch(
+          '/api/fleet/status?number=' + encodeURIComponent(watching),
+          { cache: 'no-store' }
+        );
+        const data = await leerRespuesta(response);
+
+        if (data.slots) {
+          $('slots').textContent =
+            `🤖 Bots creados: ${data.slots.used}/${data.slots.max}`;
+        }
+
+        if (data.bot) {
+          showProgress(data.bot);
+
+          if (data.bot.status === 'linked') stopWatching(false);
+          if (data.bot.status === 'failed' || data.bot.status === 'error') {
+            stopWatching(false);
+          }
+        } else if (response.ok && data.ok) {
+          stopWatching(true);
+          showForm();
+          setMsg('Ese bot ya no existe. Puedes crear uno nuevo.', true);
+        }
+      } catch (error) {
+        console.warn('Error consultando el estado del bot:', error);
+      } finally {
+        polling = false;
+      }
+    }
+
+    function watch(number) {
+      watching = number;
+      store('fleetNumber', number);
+      if (timer) clearInterval(timer);
+      pollBot();
+      timer = setInterval(pollBot, 5000);
+    }
+
+    function stopWatching(forget) {
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (forget) {
+        watching = '';
+        store('fleetNumber', null);
+      }
+    }
+
+    // CREAR BOT SECUNDARIO
+    $('btnCreate').addEventListener('click', async () => {
+      const number = limpiarNumero($('botNumber').value);
+      $('botNumber').value = number;
+
+      if (number.length < 8 || number.length > 15) {
+        return setMsg('Escribe un número válido con código de país.', true);
+      }
+
+      if (hubStatus !== 'connected') {
+        return setMsg(
+          'El bot principal no está conectado todavía. Intenta cuando esté conectado.',
+          true
+        );
+      }
+
+      $('btnCreate').disabled = true;
+      setMsg('Creando tu bot...');
+
+      try {
+        const key = $('fleetKey').value.trim();
+        const response = await fetch('/api/fleet/create', {
+          method: 'POST',
+          headers: headersFleet(),
+          body: JSON.stringify({ number, key })
+        });
+
+        const data = await leerRespuesta(response);
+
+        if (!data.ok) {
+          if (response.status === 401) {
+            $('fleetKeyLabel').style.display = 'block';
+            $('fleetKey').style.display = 'block';
+          }
+          throw new Error(data.error || 'No se pudo crear el bot.');
+        }
+
+        setMsg(
+          data.existing
+            ? 'Ese número ya tiene un bot. Mostrando su estado.'
+            : '¡Listo! Tu bot se está creando.'
+        );
+        watch(number);
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnCreate').disabled = false;
+      }
+    });
+
+    // REENVIAR CÓDIGO
+    $('btnResend').addEventListener('click', async () => {
+      if (!watching) {
+        return setMsg('No hay ningún bot seleccionado.', true);
+      }
+
+      $('btnResend').disabled = true;
+      setMsg('Solicitando un código nuevo...');
+
+      try {
+        const key = $('fleetKey').value.trim();
+        const response = await fetch('/api/fleet/resend', {
+          method: 'POST',
+          headers: headersFleet(),
+          body: JSON.stringify({ number: watching, key })
+        });
+
+        const data = await leerRespuesta(response);
+        if (!data.ok) throw new Error(data.error || 'No se pudo reenviar el código.');
+
+        setMsg('Solicitud aceptada. Revisa tu WhatsApp.');
+        pollBot();
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnResend').disabled = false;
+      }
+    });
+
+    // USAR OTRO NÚMERO
+    $('btnOther').addEventListener('click', () => {
+      stopWatching(true);
+      $('botNumber').value = '';
+      showForm();
+      setMsg('');
+    });
+
+    // ADMINISTRADOR: VINCULAR BOT PRINCIPAL
+    $('btnPair').addEventListener('click', async () => {
+      const number = limpiarNumero($('adminNumber').value);
+      $('adminNumber').value = number;
+
+      if (number.length < 8 || number.length > 15) {
+        return setMsg('Escribe un número válido con código de país.', true);
+      }
+
+      $('btnPair').disabled = true;
+      setMsg('Generando código del bot principal...');
+
+      try {
+        const key = $('adminKey').value.trim();
+        const response = await fetch('/api/pair', {
+          method: 'POST',
+          headers: headersAdmin(),
+          body: JSON.stringify({ number, key })
+        });
+
+        const data = await leerRespuesta(response);
+
+        if (!data.ok) {
+          if (response.status === 401) {
+            $('adminKeyLabel').style.display = 'block';
+            $('adminKey').style.display = 'block';
+          }
+          throw new Error(data.error || 'No se pudo generar el código.');
+        }
+
+        if (!data.code) {
+          throw new Error('El servidor no devolvió un código de vinculación.');
+        }
+
+        $('adminCode').textContent = data.code;
+        $('adminCodeBox').style.display = 'block';
+        $('adminQrBox').style.display = 'none';
+        setMsg('Escribe este código en WhatsApp antes de que expire.');
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnPair').disabled = false;
+      }
+    });
+
+    // COPIAR CÓDIGO PRINCIPAL
+    $('adminCode').addEventListener('click', async () => {
+      const code = $('adminCode').textContent.replace(/-/g, '');
+      try {
+        await navigator.clipboard.writeText(code);
+        setMsg('Código copiado correctamente ✅');
+      } catch {
+        setMsg('No se pudo copiar. Selecciona y copia el código manualmente.', true);
+      }
+    });
+
+    // OBTENER QR PRINCIPAL
+    $('btnQR').addEventListener('click', async () => {
+      $('btnQR').disabled = true;
+      setMsg('Buscando código QR...');
+
+      try {
+        const key = $('adminKey').value.trim();
+        const response = await fetch(
+          '/api/qr' + (key ? '?key=' + encodeURIComponent(key) : '')
+        );
+
+        const data = await leerRespuesta(response);
+
+        if (!data.ok) {
+          if (response.status === 401) {
+            $('adminKeyLabel').style.display = 'block';
+            $('adminKey').style.display = 'block';
+          }
+          throw new Error(data.error || 'No se pudo obtener el QR.');
+        }
+
+        if (!data.qr) throw new Error('El servidor no devolvió el código QR.');
+
+        $('adminQrImg').src = data.qr;
+        $('adminQrBox').style.display = 'block';
+        $('adminCodeBox').style.display = 'none';
+        setMsg('Escanea el QR desde Dispositivos vinculados.');
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnQR').disabled = false;
+      }
+    });
+
+    // REINICIAR SESIÓN PRINCIPAL
+    $('btnReset').addEventListener('click', async () => {
+      if (!confirm(
+        'Esto borra la sesión del bot principal y lo desvincula. ¿Deseas continuar?'
+      )) return;
+
+      $('btnReset').disabled = true;
+      setMsg('Reiniciando sesión...');
+
+      try {
+        const key = $('adminKey').value.trim();
+        const response = await fetch('/api/reset', {
+          method: 'POST',
+          headers: headersAdmin(),
+          body: JSON.stringify({ key })
+        });
+
+        const data = await leerRespuesta(response);
+        if (!data.ok) throw new Error(data.error || 'No se pudo reiniciar la sesión.');
+
+        $('adminCodeBox').style.display = 'none';
+        $('adminQrBox').style.display = 'none';
+        $('adminQrImg').removeAttribute('src');
+
+        setMsg('Sesión reiniciada correctamente. Ya puedes solicitar un código nuevo.');
+        await refreshStatus();
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnReset').disabled = false;
+      }
+    });
+
+    // INICIO DEL SISTEMA
+    async function iniciarSistema() {
+      await refreshStatus();
+
+      const saved = load('fleetNumber');
+      if (saved && role !== 'child') {
+        watching = saved;
+        showProgress({ number: saved, status: 'deploying' });
+        watch(saved);
+      }
+    }
+
+    iniciarSistema();
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>
