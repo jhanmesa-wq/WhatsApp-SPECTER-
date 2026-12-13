@@ -7,7 +7,6 @@ module.exports = {
   description: 'Activa los maletines con dinero en este grupo: maletin on/off',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, args, isOwner, prefix, commandName, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
