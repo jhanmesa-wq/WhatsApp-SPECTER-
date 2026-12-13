@@ -6,7 +6,6 @@ module.exports = {
   description: 'Borra imágenes para adultos: antixxx on/off',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, args, isBotAdmin, prefix, commandName, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
