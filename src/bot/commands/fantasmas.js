@@ -10,7 +10,6 @@ module.exports = {
   description: 'Menciona a quienes no escriben en el grupo (por defecto 10 días)',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, args, groupMeta, config }) {
     const reply = (t, mentions) =>
