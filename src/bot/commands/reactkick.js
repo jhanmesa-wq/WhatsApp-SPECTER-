@@ -6,7 +6,7 @@ module.exports = {
   description: 'Expulsar reaccionando con 🦶 o ☠️: reactkick on/off',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
+  
 
   async run({ sock, msg, from, args, isBotAdmin, prefix, commandName, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
