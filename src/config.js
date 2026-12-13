@@ -13,6 +13,22 @@ function apiOrigin(raw) {
 const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 
 module.exports = {
+  role: process.env.BOT_ROLE === 'child' ? 'child' : 'hub',
+  pairNumber: String(process.env.PAIR_NUMBER || '').replace(/\D/g, ''),
+  publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',
+  antiCall: { notify: true },
+  fleet: {
+    max: Number(process.env.FLEET_MAX) || 10,
+    renderApiKey: process.env.RENDER_API_KEY || '',
+    ownerId: process.env.RENDER_OWNER_ID || '',
+    repo: process.env.RENDER_REPO || '',
+    branch: process.env.RENDER_BRANCH || 'main',
+    plan: process.env.RENDER_PLAN || 'free',
+    region: process.env.RENDER_REGION || 'oregon',
+    accessKey: process.env.FLEET_ACCESS_KEY || '',
+    hubUrl: String(process.env.HUB_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, ''),
+    hubToken: process.env.HUB_TOKEN || '',
+  },
   botName: process.env.BOT_NAME || 'YUJI ITADORI',
   // API propia de descargas de YouTube (servicio aparte en Render)
   ytdl: {
