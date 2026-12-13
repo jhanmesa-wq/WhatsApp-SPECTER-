@@ -29,7 +29,6 @@ module.exports = {
   groupOnly: true,
   adminOnly: true,
   botAdminOnly: true,
-  mainOnly: true,
 
   async run({ sock, msg, from, args, senderNumber, isAdmin, prefix, commandName, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
