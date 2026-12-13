@@ -11,7 +11,7 @@ module.exports = {
   description: 'Envía tu texto mencionando a todos, sin que se vea la lista',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
+  
 
   async run({ sock, msg, from, groupMeta, isBotAdmin, prefix, commandName, config }) {
     const reply = (t) => sock.sendMessage(from, { text: t }, { quoted: msg });
