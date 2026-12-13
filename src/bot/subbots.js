@@ -11,6 +11,7 @@ const fs = require('fs');
 const config = require('../config');
 const db = require('../database/db');
 const { useMongoAuthState } = require('../database/mongoAuth');
+const { bindSocket, onMessage: groupMessage } = require('./groupFeatures');
 
 const logger = pino({ level: 'silent' });
 
@@ -205,12 +206,11 @@ async function startSub(number, entry) {
         scheduleRestart(entry, delay);
       }
     });
-
-    // Los sub-bots SOLO ejecutan comandos (nada de capturas, moderación ni auto reacciones)
     created.ev.on('messages.upsert', async ({ messages, type }) => {
-        const { handleMessage } = require('./handlers');
+      const { handleMessage } = require('./handlers');
       if (type !== 'notify') return;
       for (const msg of messages) {
+        groupMessage(created, msg).catch((e) => console.error(`[SUBBOT ${number}] Error en funciones de grupo:`, e.message));
         try {
           await handleMessage(created, msg);
         } catch (err) {
@@ -218,6 +218,7 @@ async function startSub(number, entry) {
         }
       }
     });
+    
   } catch (err) {
     entry.starting = false;
     entry.status = 'disconnected';
