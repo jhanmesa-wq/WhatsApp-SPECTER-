@@ -8,7 +8,7 @@ module.exports = {
   description: 'Pone una advertencia a un usuario (al pasar de 3, ban permanente)',
   groupOnly: true,
   adminOnly: true,
-  mainOnly: true,
+  
 
   async run({ sock, msg, from, text, senderNumber, groupMeta, isBotAdmin, prefix, commandName, config }) {
     const reply = (t, mentions) =>
