@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#160909" />
+  <title>ITADORI · Vincular WhatsApp</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --red: #e52335;
+      --dark-red: #790e1b;
+      --black: #090708;
+      --panel: rgba(15, 10, 12, .91);
+      --white: #ffffff;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+      background:
+        linear-gradient(rgba(8, 3, 5, .78), rgba(8, 3, 5, .88)),
+        var(--bg-image, linear-gradient(135deg, #170609, #500b18, #090708));
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--white);
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(229,35,53,.15), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(150,0,25,.17), transparent 35%);
+      z-index: -1;
+    }
+
+    .nav-menu {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 1000;
+    }
+
+    .menu-toggle {
+      width: auto;
+      min-width: 145px;
+      margin: 0;
+      padding: 12px 17px;
+      background: #170d10;
+      color: white;
+      border: 1px solid rgba(229,35,53,.55);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .menu-toggle:hover {
+      background: #351017;
+    }
+
+    .menu-content {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 55px;
+      width: 210px;
+      padding: 8px;
+      border-radius: 14px;
+      background: #120b0d;
+      border: 1px solid rgba(229,35,53,.4);
+      box-shadow: 0 15px 35px rgba(0,0,0,.55);
+    }
+
+    .menu-content.open {
+      display: block;
+      animation: aparecer .2s ease;
+    }
+
+    .menu-content a {
+      display: block;
+      padding: 13px;
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+      border-radius: 9px;
+      transition: background .2s;
+    }
+
+    .menu-content a:hover {
+      background: rgba(229,35,53,.2);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--panel);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(229,35,53,.4);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow:
+        0 20px 60px rgba(0,0,0,.65),
+        0 0 25px rgba(229,35,53,.12);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      margin-bottom: 8px;
+    }
+
+    .brand-image {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2px solid var(--red);
+      box-shadow: 0 0 18px rgba(229,35,53,.35);
+      display: none;
+    }
+
+    h1 {
+      font-size: 29px;
+      letter-spacing: 4px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 15px rgba(229,35,53,.45);
+    }
+
+    .brand-line {
+      width: 45px;
+      height: 3px;
+      background: var(--red);
+      margin: 12px auto 16px;
+      border-radius: 10px;
+    }
+
+    .sub {
+      font-size: 14px;
+      opacity: .85;
+      margin-bottom: 20px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,.12);
+    }
+
+    .status.connected {
+      background: #25d366;
+      color: #05381f;
+    }
+
+    .status.waiting_pairing {
+      background: #ffd54f;
+      color: #4a3b00;
+    }
+
+    .status.disconnected,
+    .status.connecting {
+      background: #ef5350;
+      color: #fff;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 13px;
+      margin: 12px 0 6px;
+      opacity: .9;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(229,35,53,.25);
+      font-size: 16px;
+      outline: none;
+      background: rgba(255,255,255,.96);
+      color: #111;
+      transition: border .2s, box-shadow .2s;
+    }
+
+    input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(229,35,53,.15);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e52335, #a20c20);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .1s, opacity .2s, box-shadow .2s;
+    }
+
+    button:hover {
+      opacity: .92;
+      box-shadow: 0 5px 20px rgba(229,35,53,.25);
+    }
+
+    button:active {
+      transform: scale(.98);
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(229,35,53,.5);
+      color: #fff;
+      font-size: 13px;
+      padding: 11px;
+      margin-top: 10px;
+    }
+
+    button.secondary:hover {
+      background: rgba(229,35,53,.15);
+    }
+
+    .code-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #fff;
+      color: #9e1022;
+      display: none;
+      box-shadow: 0 0 25px rgba(229,35,53,.15);
+    }
+
+    .code {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      font-family: "Courier New", monospace;
+      cursor: pointer;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #444;
+      margin-top: 8px;
+    }
+
+    .msg {
+      margin-top: 14px;
+      font-size: 14px;
+      min-height: 18px;
+    }
+
+    .msg.error {
+      color: #ff9ca5;
+      font-weight: 600;
+    }
+
+    .steps {
+      text-align: left;
+      font-size: 13px;
+      margin-top: 22px;
+      opacity: .9;
+      line-height: 1.8;
+      background: rgba(229,35,53,.08);
+      border: 1px solid rgba(229,35,53,.18);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+
+    .steps b:first-child {
+      color: #ff6978;
+    }
+
+    .qr-box {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .qr-box img {
+      max-width: 100%;
+      background: #fff;
+      padding: 8px;
+      border-radius: 12px;
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 11px;
+      opacity: .5;
+      letter-spacing: 2px;
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 15px;
+        padding-top: 85px;
+      }
+
+      .nav-menu {
+        top: 15px;
+        right: 15px;
+      }
+
+      .card {
+        padding: 24px 18px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+
+      .brand-image {
+        width: 55px;
+        height: 55px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="nav-menu">
+    <button class="menu-toggle" id="menuToggle"
+      aria-expanded="false" aria-controls="menuContent">
+      ☰ Menú <span>▼</span>
+    </button>
+
+    <div class="menu-content" id="menuContent">
+      <a href="enlaces.html#redes">🌐 Redes sociales</a>
+      <a href="enlaces.html#proyectos">💻 Mis proyectos</a>
+    </div>
+  </nav>
+
+  <div class="card">
+
+    <div class="brand">
+      <img
+        id="brandImage"
+        class="brand-image"
+        alt="Imagen de Itadori"
+      />
+
+      <h1>SPECTER</h1>
+    </div>
+
+    <div class="brand-line"></div>
+
+    <p class="sub">Administra hasta 10 bots independientes en Render</p>
+
+    <div id="status" class="status">Cargando...</div>
+
+    <div id="formBox">
+
+      <label for="slot">Espacio del sub-bot</label>
+      <select id="slot" style="width:100%;padding:14px;margin:8px 0 18px;border-radius:10px;border:1px solid #555;background:#151515;color:#fff;">
+        <option value="1">Bot independiente 1</option>
+        <option value="2">Bot independiente 2</option>
+        <option value="3">Bot independiente 3</option>
+        <option value="4">Bot independiente 4</option>
+        <option value="5">Bot independiente 5</option>
+        <option value="6">Bot independiente 6</option>
+        <option value="7">Bot independiente 7</option>
+        <option value="8">Bot independiente 8</option>
+        <option value="9">Bot independiente 9</option>
+        <option value="10">Bot independiente 10</option>
+      </select>
+
+      <label for="number">Número de WhatsApp con código de país</label>
+
+      <input
+        id="number"
+        type="tel"
+        inputmode="numeric"
+        placeholder="Ejemplo: 51987654321"
+        autocomplete="off"
+      />
+
+      <label for="key" id="keyLabel">Clave privada del panel</label>
+      <input
+        id="key"
+        type="password"
+        placeholder="Introduce PANEL_KEY configurada en Render"
+        autocomplete="current-password"
+      />
+
+      <button id="btnPair">⚡ Crear servicio y enviar código por WhatsApp</button>
+
+    </div>
+
+    <div class="steps" style="margin-top:18px;">
+      <b>Funcionamiento:</b><br />
+      1. Selecciona uno de los diez espacios y escribe el número.<br />
+      2. El panel crea un servicio independiente en Render.<br />
+      3. Cuando el servicio esté listo, el bot principal enviará el código por WhatsApp.<br />
+      4. Puedes cerrar esta página; el despliegue continuará en Render.
+    </div>
+
+    <div id="subbotList" class="steps" style="margin-top:18px;">
+      <b>Estado de los diez servicios</b><br />Cargando...
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="steps">
+      <b>Cómo vincular:</b><br />
+      1. Espera a recibir el código en el número que registraste.<br />
+      2. En ese teléfono abre WhatsApp → <b>Dispositivos vinculados</b>.<br />
+      3. Pulsa <b>Vincular un dispositivo</b> y elige vincular con número.<br />
+      4. Introduce el código que te envió el bot principal de SPECTER.
+    </div>
+
+    <div class="footer">
+      SPECTER SYSTEM
+    </div>
+
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const statusEl = $('status');
+    const msgEl = $('msg');
+
+    /*
+      CONFIGURACIÓN VISUAL
+
+      El archivo config.json puede proporcionar:
+      {
+        "backgroundUrl": "https://tusitio.com/fondo.jpg",
+        "titleImageUrl": "https://tusitio.com/itadori.png"
+      }
+
+      Si no existen estos valores, se usan imágenes
+      predeterminadas.
+    */
+async function cargarConfiguracionVisual() {
+  try {
+    const r = await fetch('/api/visual');
+
+    if (!r.ok) return;
+
+    const config = await r.json();
+
+    if (config.backgroundUrl) {
+      document.body.style.setProperty(
+        '--bg-image',
+        `url("${config.backgroundUrl}")`
+      );
+    }
+
+    if (config.titleImageUrl) {
+      const img = $('brandImage');
+      img.src = config.titleImageUrl;
+      img.style.display = 'block';
+    }
+  } catch (error) {
+    console.warn('Error cargando imágenes:', error);
+  }
+}
+    cargarConfiguracionVisual();
+
+    // MENÚ DESPLEGABLE
+
+    $('menuToggle').addEventListener('click', () => {
+      const menu = $('menuContent');
+      const abierto = menu.classList.toggle('open');
+
+      $('menuToggle').setAttribute(
+        'aria-expanded',
+        String(abierto)
+      );
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.nav-menu')) {
+        $('menuContent').classList.remove('open');
+
+        $('menuToggle').setAttribute(
+          'aria-expanded',
+          'false'
+        );
+      }
+    });
+
+    const statusText = {
+      connected: '🟢 Conectado',
+      waiting_pairing: '🟡 Código enviado por WhatsApp',
+      deploying: '🔄 Desplegando servicio en Render',
+      creating: '⏳ Creando servicio en Render',
+      connecting: '🔄 Conectando...',
+      failed: '🔴 Error',
+      empty: '⚪ Disponible',
+    };
+
+    function setMsg(text, isError = false) {
+      msgEl.textContent = text;
+
+      msgEl.className =
+        'msg' + (isError ? ' error' : '');
+    }
+
+    function headers() {
+      const h = {
+        'Content-Type': 'application/json'
+      };
+
+      const k = $('key').value.trim();
+
+      if (k) h['x-panel-key'] = k;
+
+      return h;
+    }
+
+    // LIMPIEZA AUTOMÁTICA DEL NÚMERO
+
+    function limpiarNumero(valor) {
+      return valor.replace(/\D/g, '');
+    }
+
+    $('number').addEventListener('input', (e) => {
+      const limpio = limpiarNumero(e.target.value);
+
+      if (e.target.value !== limpio) {
+        e.target.value = limpio;
+      }
+    });
+
+    // CONSULTAR ESTADO
+
+    async function refreshStatus() {
+      try {
+        const r = await fetch('/api/status');
+        const d = await r.json();
+        statusEl.textContent = 'Bot principal: ' + (statusText[d.status] || d.status);
+        statusEl.className = 'status ' + d.status;
+      } catch {
+        statusEl.textContent = '⚠️ Sin conexión con el servidor principal';
+        statusEl.className = 'status disconnected';
+      }
+
+      try {
+        const r = await fetch('/api/subbots', { headers: headers() });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'No se pudo leer el estado.');
+        const list = $('subbotList');
+        list.replaceChildren();
+        const heading = document.createElement('b');
+        heading.textContent = 'Estado de los diez servicios';
+        list.appendChild(heading);
+        for (const item of d.slots || []) {
+          const line = document.createElement('div');
+          line.style.padding = '7px 0';
+          line.style.borderBottom = '1px solid rgba(255,255,255,.08)';
+          const number = item.number ? ' · ' + item.number : '';
+          line.textContent = `Bot ${item.slot}: ${statusText[item.status] || item.status}${number}${item.error ? ' — ' + item.error : ''}`;
+          list.appendChild(line);
+          if (item.dashboardUrl) {
+            const link = document.createElement('a');
+            link.href = item.dashboardUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Abrir servicio en Render';
+            link.style.marginLeft = '8px';
+            line.appendChild(link);
+          }
+        }
+      } catch (error) {
+        $('subbotList').textContent = error.message;
+      }
+    }
+
+    // VINCULACIÓN POR CÓDIGO
+
+    $('btnPair').addEventListener('click', async () => {
+      const number = limpiarNumero($('number').value);
+      const slot = Number($('slot').value);
+      $('number').value = number;
+      if (number.length < 8 || number.length > 15) {
+        return setMsg('Escribe un número válido con código de país.', true);
+      }
+      if (!$('key').value.trim()) return setMsg('Introduce la clave privada del panel.', true);
+
+      $('btnPair').disabled = true;
+      setMsg('Solicitando a Render la creación del servicio independiente...');
+      try {
+        const r = await fetch('/api/pair', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ number, slot }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'No se pudo crear el servicio.');
+        setMsg(`Servicio del espacio ${slot} creado. Render está desplegándolo; el código llegará por WhatsApp cuando esté listo.`);
+        refreshStatus();
+      } catch (error) {
+        setMsg(error.message, true);
+      } finally {
+        $('btnPair').disabled = false;
+      }
+    });
+
+    // ACTUALIZACIÓN AUTOMÁTICA
+
+    refreshStatus();
+
+    setInterval(refreshStatus, 3000);
+
+  </script>
+
+</body>
+</html>
