@@ -12,7 +12,7 @@
     "start:worker": "node worker.js"
   },
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^7.0.0",
