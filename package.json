@@ -1,3 +1,4 @@
+
 {
   "name": "specter-whatsapp",
   "version": "1.0.0",
@@ -7,13 +8,14 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "start:worker": "node worker.js"
   },
   "engines": {
     "node": "20.x"
   },
   "dependencies": {
-   "@whiskeysockets/baileys": "^7.0.0",
+    "@whiskeysockets/baileys": "^7.0.0",
     "axios": "^1.7.2",
     "baileys-buttons": "^1.0.0",
     "cheerio": "^1.0.0",
