@@ -1,6 +1,5 @@
+
 const {
-  groupOnly,
-  adminOnly,
   getGroup,
   setGroup
 } = require('../../utils/helpers');
@@ -12,10 +11,7 @@ module.exports = {
   groupOnly: true,
   adminOnly: true,
 
-  async execute({ sock, msg, from, args }) {
-    if (!groupOnly(from)) return;
-    if (!(await adminOnly(sock, from, msg))) return;
-
+  async run({ sock, msg, from, args }) {
     const action = String(args[0] || '').toLowerCase();
 
     if (!['on', 'off'].includes(action)) {
@@ -25,7 +21,7 @@ module.exports = {
     }
 
     const group = await getGroup(from);
-    group.reactKick = action === 'on';
+    group.reactkick = action === 'on';
 
     await setGroup(from, group);
 
