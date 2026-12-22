@@ -135,7 +135,7 @@ async function flush(name) {
 
 async function flushAll() {
   for (const t of timers.values()) clearTimeout(t);
-  timers.c
+  timers.clear();
   for (const name of cache.keys()) {
     try {
       await flush(name);
