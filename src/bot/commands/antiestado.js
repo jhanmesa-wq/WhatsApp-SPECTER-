@@ -1,5 +1,4 @@
 const db = require('../../database/db');
-const { groupOnly, adminOnly } = require('../../utils/helpers');
 
 module.exports = {
   name: 'antiestado',
@@ -7,11 +6,9 @@ module.exports = {
   description: 'Activa o desactiva el filtro de estados.',
   groupOnly: true,
   adminOnly: true,
+  ownerOnly: true, // afecta a todo el bot, no solo a este grupo
 
-  async execute({ sock, msg, from, args }) {
-    if (!groupOnly(from)) return;
-    if (!(await adminOnly(sock, from, msg))) return;
-
+  async run({ sock, msg, from, args }) {
     const action = String(args[0] || '').toLowerCase();
 
     if (!['on', 'off'].includes(action)) {
