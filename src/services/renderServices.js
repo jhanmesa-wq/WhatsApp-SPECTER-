@@ -62,8 +62,7 @@ function safeSlot(value) {
 
 function safeNumber(value) {
   const number = String(value || '').replace(/\D/g, '');
-
-  if (!/^\d{8,15}$/.test(number)) {
+  if (!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(String(body.code || ''))) {
     throw new Error('Número inválido. Incluye el código de país y usa solo dígitos.');
   }
 
