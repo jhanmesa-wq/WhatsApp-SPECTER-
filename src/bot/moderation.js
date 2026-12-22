@@ -106,7 +106,6 @@ async function antilinkAction(sock, msg, from, rawSender) {
     console.error('[ANTILINK] No pude borrar el mensaje:', err.message);
   }
 
-  await sleep(rand(800, 1600));
   const kick = config.moderation.antilinkKick;
 
   await sock
@@ -117,7 +116,6 @@ async function antilinkAction(sock, msg, from, rawSender) {
     .catch(() => {});
 
   if (kick) {
-    await sleep(rand(1000, 2000));
     try {
       await sock.groupParticipantsUpdate(from, [rawSender], 'remove');
     } catch (err) {
