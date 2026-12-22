@@ -96,8 +96,8 @@ async function handleParticipants(sock, update) {
   const template = action === 'add' ? config.welcome.welcomeText : config.welcome.byeText;
 
   for (const jid of targets) {
-    // Pausa aleatoria: un cliente real no responde al instante
-    await sleep(rand(1500, 3500));
+      // Solo pausa entre mensajes cuando entran varios a la vez
+    if (jid !== targets[0]) await sleep(rand(1500, 3500));
 
     const text = fill(template, {
       user: `@${jidToNumber(jid)}`,
