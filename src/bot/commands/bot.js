@@ -1,4 +1,4 @@
-const { groupOnly, adminOnly, getGroup, setGroup } = require('../../utils/helpers');
+const { getGroup, setGroup } = require('../../utils/helpers');
 
 module.exports = {
   name: 'bot',
@@ -7,10 +7,7 @@ module.exports = {
   groupOnly: true,
   adminOnly: true,
 
-  async execute({ sock, msg, from, args }) {
-    if (!groupOnly(from)) return;
-    if (!(await adminOnly(sock, from, msg))) return;
-
+  async run({ sock, msg, from, args }) {
     const action = String(args[0] || '').toLowerCase();
 
     if (!['on', 'off'].includes(action)) {
