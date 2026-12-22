@@ -93,6 +93,8 @@ module.exports = {
   ai: {
   apiKey: process.env.GEMINI_API_KEY || '',
   model: 'gemini-3.5-flash-lite',
+  groupMode: process.env.AI_GROUP_MODE || 'all',
+  maxTokens: 2048,
   maxTokens: 2048,
   dailyLimit: 50,
   historyTurns: 10,
@@ -189,7 +191,7 @@ module.exports = {
   // Comportamiento "humano"
   human: {
     maxMessageAgeSec: 30,
-    userCooldownMs: 3000,
+    userCooldownMs: 500,
     readDelay: [600, 1800],
     typingPerChar: [25, 55],
     typingMin: 700,
