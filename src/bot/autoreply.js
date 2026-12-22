@@ -6,8 +6,6 @@ const { fetchBuffer } = require('../utils/safeFetch');
 const { toVoiceNote } = require('../utils/audio');
 const { answer, withinDaily } = require('./ai');
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const rand = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
 
 const GREET = /^\s*(hola|hl)[\s!¡.,?¿]*$/i;
 
@@ -60,15 +58,10 @@ function addressedToBot(sock, msg) {
   const mentioned = (ctx.mentionedJid || []).map(jidToNumber);
   return mentioned.some((n) => botNums.includes(n)) || botNums.includes(jidToNumber(ctx.participant));
 }
-
-async function humanPause(sock, msg, from, mode, ms) {
-  try {
-    await sleep(rand(800, 1800));
-    await sock.readMessages([msg.key]);
-    await sleep(rand(300, 800));
-    await sock.sendPresenceUpdate(mode, from);
-    await sleep(ms);
-  } catch {}
+// Marca como leído y muestra "escribiendo/grabando" sin esperar
+function presence(sock, msg, from, mode) {
+  sock.readMessages([msg.key]).catch(() => {});
+  sock.sendPresenceUpdate(mode, from).catch(() => {});
 }
 
 async function handleAuto(sock, msg) {
@@ -103,7 +96,7 @@ async function handleAuto(sock, msg) {
     try {
       const voice = await greetingVoice();
       if (!voice) return;
-      await humanPause(sock, msg, from, 'recording', rand(1500, 3000));
+      presence(sock, msg, from, 'recording');
       await sock.sendMessage(from, { audio: voice, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
       await sock.sendPresenceUpdate('paused', from).catch(() => {});
     } catch (err) {
@@ -126,8 +119,7 @@ async function handleAuto(sock, msg) {
       const user = getUser(number);
       const name = String(msg.pushName || user.name || 'Usuario').replace(/[\[\]\n]/g, '').slice(0, 25);
 
-      await humanPause(sock, msg, from, 'composing', 200);
-
+      presence(sock, msg, from, 'composing');
       const reply = await answer({
         chat: from,
         name,
