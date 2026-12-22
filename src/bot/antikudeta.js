@@ -70,8 +70,6 @@ async function antiKudeta(sock, update) {
   events.push(now);
   tracker.set(groupJid, events);
 
-  await sleep(rand(800, 1800));
-
   // 1) Expulsar a quien hizo la acción
   const authorId = authorP ? authorP.id : authorRaw;
   try {
@@ -82,7 +80,6 @@ async function antiKudeta(sock, update) {
 
   // 2) Si expulsó gente, se vuelve a agregar
   if (action === 'remove' && victimIds.length) {
-    await sleep(rand(1500, 3000));
     try {
       await sock.groupParticipantsUpdate(groupJid, victimIds, 'add');
     } catch (err) {
@@ -104,7 +101,6 @@ async function antiKudeta(sock, update) {
       .map((p) => p.id);
 
     if (others.length) {
-      await sleep(rand(1500, 3000));
       await sock.groupParticipantsUpdate(groupJid, others, 'demote').catch(() => {});
     }
   }
