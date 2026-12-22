@@ -211,8 +211,6 @@ async function autoReact(sock, msg) {
     const ts = Number(msg.messageTimestamp) || 0;
     if (ts && Math.floor(Date.now() / 1000) - ts > 30) return;
 
-    // Pausa aleatoria: nadie reacciona al instante exacto
-    await sleep(rand(1500, 4000));
     await reactWithSticker(sock, msg, 1);
   } catch (err) {
     console.error('[AUTOREACT]', err.message);
