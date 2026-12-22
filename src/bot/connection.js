@@ -69,7 +69,28 @@ async function loadAuth() {
   if (!fs.existsSync(SESSION_PATH)) fs.mkdirSync(SESSION_PATH, { recursive: true });
   return useMultiFileAuthState(SESSION_PATH);
 }
+// Bot principal sin vincular: pide el código para OWNER_NUMBER y lo imprime en los logs de Render.
+// Si la sesión ya está vinculada, no hace nada.
+const autoPaired = new WeakSet();
 
+async function autoPair(socket, creds) {
+  if (process.env.SPECTER_ROLE === 'worker') return;
+  if (creds.account || creds.registered) return;
+  if (autoPaired.has(socket)) return; // un solo código por conexión (el QR se repite varias veces)
+  autoPaired.add(socket);
+
+  const number = config.owner[0];
+  if (!number) {
+    console.log('⚠️ Falta OWNER_NUMBER en las variables de Render: no puedo generar el código.');
+    return;
+  }
+
+  try {
+    await requestPairing(number);
+  } catch (err) {
+    console.log('⚠️ No se generó el código:', err.message);
+  }
+}
 async function clearSession() {
   if (db.usingMongo()) {
     const role = process.env.SPECTER_ROLE === 'worker';
@@ -150,10 +171,10 @@ async function startBot() {
       if (created !== sock) return;
 
       const { connection, lastDisconnect, qr } = update;
-
       if (qr) {
         lastQR = qr;
         status = 'waiting_pairing';
+        autoPair(created, state.creds);
       }
 
       if (connection === 'connecting' && status !== 'waiting_pairing') {
