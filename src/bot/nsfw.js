@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { normalizeMessageContent, downloadMediaMessage } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const config = require('../../config')
+const config = require('../config')
 const { getGroup, isOwnerNumber, jidToNumber } = require('../utils/helpers');
 const { getSenderJid, getRawSender, ensureSenderKnown, unwrapGroupStatus } = require('../utils/message');
 const { getMeta, isAdminOf, isBotAdmin } = require('../utils/groups');
@@ -211,8 +211,6 @@ async function scan(sock, msg, from, rawSender, kind, node) {
   if (warned.size > 500) {
     for (const [k, t] of warned) if (Date.now() - t > 60 * 1000) warned.delete(k);
   }
-
-  await sleep(rand(800, 1600));
   await sock
     .sendMessage(from, {
       text: `🔞 *ANTI-XXX*\n\n@${num}, eliminé tu ${KIND_NAME[kind]} porque parece contener contenido no permitido (detección automática).\nSi fue un error, avisa a un admin.`,
