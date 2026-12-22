@@ -59,13 +59,11 @@ function safeSlot(value) {
 
   return slot;
 }
-
 function safeNumber(value) {
   const number = String(value || '').replace(/\D/g, '');
-  if (!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(String(body.code || ''))) {
+  if (!/^\d{8,15}$/.test(number)) {
     throw new Error('Número inválido. Incluye el código de país y usa solo dígitos.');
   }
-
   return number;
 }
 
@@ -305,8 +303,7 @@ async function recordWorkerEvent(body) {
         item: publicSlot(item)
       };
     }
-
-    if (!/^\d{4}-?\d{4}$/.test(String(body.code || ''))) {
+    if (!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(String(body.code || ''))) {
       throw new Error('Código de vinculación no válido.');
     }
 
